@@ -20,7 +20,7 @@
   - Memory/equipment is the least concentrated AI layer (largest: MU, 15% full sample, 19% post-ChatGPT).
 - **Market adjustment.** Each index is divided by the S&P 500 (SPY, adjusted, so dividends enter both sides), both rebased to 100 at the start of the window.
 
-![indices](../output/figures/01_layer_indices.png)
+![AI-layer indices relative to the S&P 500 (Jan 2015 = 100, log scale).](../output/figures/01_layer_indices.png)
 
 ## 1. Baseline: standard ADF (lecture 1)
 
@@ -46,12 +46,13 @@ Wild-bootstrap critical values. Episodes are date-stamped (BSADF above its 95% c
 **ETF cross-check** (main setting, ETF / S&P 500): SMH 2.47 (CV 2.95), IGV 1.14 (3.06), SKYY 1.52 (3.12), XLP 0.74 (2.69). None is explosive, consistent with the hand-built chips, software, cloud and staples indices.
 
 **Reading.**
+
 - Relative to the market, **two of five AI layers are explosive at 5%: memory, storage & equipment and power & data centres.** Neither is significant at 1%. With six series tested at 5%, the chance of at least one false alarm is about 26% (1 − 0.95⁶), so the 1% result matters.
 - **Memory is explosive in both models.** On raw prices it also shows 2017–18 and 2021 episodes: ordinary memory-chip cycles before ChatGPT. Measured against the market, only the 2026 episode remains.
 - **Power is explosive only relative to the market.** On raw prices it is not significant.
 - Chips, cloud, software, the staples control and the S&P 500 itself are not explosive.
 
-![bsadf](../output/figures/02_bsadf_datestamping.png)
+![BSADF sequences, 95% wild-bootstrap critical values and date-stamped episodes (main setting).](../output/figures/02_bsadf_datestamping.png)
 
 ## 3. Robustness (RQ2)
 
@@ -69,11 +70,12 @@ Wild-bootstrap critical values. Episodes are date-stamped (BSADF above its 95% c
 | Staples (control) | 1 / 16 | 0 / 4 | levels + Monte Carlo, post window, raw → **false alarm** |
 
 **What drives the verdict**, in order of influence:
+
 1. **Critical values.** Monte Carlo critical values (2.07 for every series at T = 142) are much lower than the series-specific wild-bootstrap values (2.5–3.4). The simulation (section 6) shows Monte Carlo rejects a non-explosive random walk up to 28.5% of the time when volatility shifts, which is the case here (ARCH effects, section 1).
 2. **Definition.** Price levels flag steady compounding growth: on raw price levels in the full window every AI layer has a GSADF above 3 (memory 12.3), versus 1.1–3.3 on raw log prices.
 3. **Window and market adjustment** matter less, except for power, which needs both the full window and the market adjustment.
 
-![grid](../output/figures/03_sensitivity_grid.png)
+![GSADF statistic under the 16 robustness settings.](../output/figures/03_sensitivity_grid.png)
 
 ### 3.2 Lag 1 (main setting)
 
@@ -119,12 +121,14 @@ Across all stocks, the number of explosive names is close to what chance alone p
 Verdict rule (`layer_verdict.csv`): *segment-wide* if the index stays explosive whichever single stock is dropped; *concentrated* if dropping one stock removes significance; *none* if the index is not explosive and stock hits are within chance.
 
 **Interpretation.**
+
 - **Memory is a layer-wide move with storage at the front.** Only the two storage makers are explosive on their own, yet the index survives the removal of any single stock, and even the six remaining memory-chip and equipment names are explosive at 10% without both of them. Averaging removes stock-specific noise, so the index shows the common explosive component more clearly than any single stock.
 - **Power is a two-stock story.** The layer signal disappears without Vistra (power generation) or Vertiv (data-centre power and cooling equipment). The power layer also has no laggard stock. We call this result suggestive, not robust.
 - Aggregation hides no exuberance elsewhere: no constituent of chips, cloud or software is explosive on its own.
 
-![stocks](../output/figures/04_single_stocks.png)
-![loo](../output/figures/05_leave_one_out.png)
+![Individual stocks: GSADF relative to the 95% critical value.](../output/figures/04_single_stocks.png)
+
+![Leave-one-out: layer GSADF without one stock at a time.](../output/figures/05_leave_one_out.png)
 
 ## 5. Bridge to the published Nvidia result
 
@@ -155,6 +159,7 @@ Basele, Phillips & Shi (2025) find speculative bubbles in the Nasdaq and the Mag
 | PSY single bubble (power) | 142 / 47 | 77% / 82% | 65% / 44% | 75% / 62% |
 
 **Implications.**
+
 - **Monte Carlo critical values are unreliable** when volatility shifts: a non-explosive random walk is flagged up to 28.5% of the time. Our series have strong ARCH effects, so Monte Carlo rejections that the wild bootstrap does not confirm should be treated as likely false alarms.
 - **The wild bootstrap holds size** (≤ 7%) but has limited power: at T = 47 it detects a simulated bubble less than half the time. A non-rejection in the post-ChatGPT window is therefore weak evidence of no explosive behaviour (relevant for power, section 3.1).
 - Date-stamping placed the simulated bubble inside the true episode in 75% of runs at T = 142, so the pipeline works end to end.
@@ -169,7 +174,7 @@ Main setting, monthly, wild bootstrap:
 
 The sequence runs from physical infrastructure (power, then memory and storage) and not through compute or the platforms and applications where AI revenue is meant to accrue. This ordering is descriptive.
 
-![timeline](../output/figures/06_episode_timeline.png)
+![Date-stamped explosive episodes by layer (main setting).](../output/figures/06_episode_timeline.png)
 
 ## 8. Answers to the research questions
 
