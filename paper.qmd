@@ -4,10 +4,10 @@ subtitle: "Layer-level explosive-root tests on US equities, 2015–2026"
 author:
   - name: Michele Mogos
     affiliations:
-      - name: Lucerne University of Applied Sciences and Arts (HSLU)
+      - name: HSLU, Lucerne
   - name: Divya Shori
     affiliations:
-      - name: Lucerne University of Applied Sciences and Arts (HSLU)
+      - name: HSLU, Lucerne
 date: 2026-12-18
 date-format: "D MMMM YYYY"
 abstract: |
@@ -54,7 +54,9 @@ Our contribution is a systematic layer-level comparison, not a new test. To our 
 
 **Data and indices.** We use adjusted month-end closing prices from Yahoo Finance (R package *quantmod*) from January 2015 to October 2026 (T = 142). Each of the five AI layers holds 8–9 US-listed stocks chosen by business line: *core* firms whose main business is the layer's AI-relevant product, and *laggards* with weak AI exposure, included against hindsight bias (Appendix A). Eight consumer-staples firms form a control layer that should not be flagged. Each layer index is the equal-weighted average of monthly simple returns, rebalanced monthly and rebased to 100 in January 2015. A stock enters from its first full month of trading, and every layer has at least four priced stocks from the start. No stock contributes more than 23% of any AI layer's cumulative return.
 
-**Main series.** We test whether a layer ran away *from the market*, not whether the market rose. The main series is $y_t = \log(I_t / S_t)$, where $I_t$ is the layer index and $S_t$ the S&P 500 (SPY, adjusted), both rebased to 100. This specification was fixed in our feasibility study before any results. Raw log prices are the first robustness check.
+**Main series.** We test whether a layer ran away *from the market*, not whether the market rose. The main series is $y_t = \log(I_t / S_t)$, where $I_t$ is the layer index and $S_t$ the S&P 500 (SPY, adjusted), both rebased to 100. This specification was fixed in our feasibility study before any results. Raw log prices are the first robustness check. @fig-rel shows the six main series.
+
+![Equal-weighted AI-layer indices relative to the S&P 500 (January 2015 = 100, log scale).](output/figures/paper_fig1_relative.png){#fig-rel width=100%}
 
 **Tests.** For a window from $r_1$ to $r_2$ we estimate
 $$\Delta y_t = \alpha + \beta\, y_{t-1} + \varepsilon_t$$
@@ -71,7 +73,7 @@ and test $H_0: \beta = 0$ (unit root) against $H_1: \beta > 0$ (explosive). GSAD
 
 # Results and discussion
 
-**Main result.** @tbl-main and @fig-bsadf show the main setting. Relative to the S&P 500, two of the five AI layers are explosive at 5%: memory, storage and equipment (GSADF 4.18 against a critical value of 3.39) and power and data centres (3.53 against 2.96). Neither passes 1%. Chips, cloud, software, the staples control and the S&P 500 itself are not explosive. Sector ETFs agree: SMH, IGV, SKYY and XLP, each measured against the S&P 500, are not explosive. Memory is explosive on raw prices too, but there it also shows episodes in 2017–18 and 2021, ordinary memory-chip cycles before ChatGPT. Against the market only the 2026 episode remains. Power is explosive only relative to the market.
+**Main result.** @tbl-main and @fig-bsadf show the main setting. Relative to the S&P 500, two of the five AI layers are explosive at 5%: memory, storage and equipment (GSADF 4.18 against a critical value of 3.39) and power and data centres (3.53 against 2.96). Neither passes 1%. Chips, cloud, software, the staples control and the S&P 500 itself are not explosive. Sector ETFs agree: SMH, IGV, SKYY and XLP, each measured against the S&P 500, are not explosive. Memory is explosive on raw prices too, but there it also shows episodes in 2017–18 and 2021, ordinary memory-chip cycles before ChatGPT. Against the market only the 2026 episode remains. Power is explosive only relative to the market. Chips outperformed the market most over the whole period (@fig-rel), but at a steady pace: a constant growth rate is a straight line in log prices, which GSADF does not treat as explosive.
 
 | Layer | GSADF | 95% CV | 99% CV | Episode (main) | Raw GSADF (95% CV) |
 |:--------------------|------:|------:|------:|:-----------------|:--------------|
@@ -89,7 +91,7 @@ and test $H_0: \beta = 0$ (unit root) against $H_1: \beta > 0$ (explosive). GSAD
 
 **Robustness and concentration.** @tbl-robust separates the two explosive layers clearly. Memory is explosive in all 16 specifications (Appendix B), including the post-ChatGPT window (3.91), and it survives the removal of any single stock. Only the two storage makers, Western Digital and Seagate, are explosive on their own. Without both, the remaining six memory-chip and equipment stocks are still explosive at 10% (3.41 against 3.44). Memory is therefore a layer-wide move led by storage. Power is explosive in 9 of 16 specifications, never in log prices in the post-ChatGPT window, and loses significance when Vistra or Vertiv is removed. It is a two-stock result. With one lag, power remains significant at 5% and memory falls just below it (3.36 against 3.39). Across all 49 stocks, only three are explosive, close to the 2.45 expected by chance, but all three sit in the two explosive layers. Monte Carlo critical values and price levels flag far more (Appendix B): on levels with Monte Carlo values all twelve large AI-related stocks we tested, Microsoft included, look explosive. Our simulation explains why. Under a volatility break, Monte Carlo critical values flag a random walk without any bubble in up to 28.5% of samples, the wild bootstrap in at most 7%.
 
-| Layer | Grid (of 16) | Lag 1 | Post-ChatGPT | Lowest leave-one-out | Explosive stocks | Verdict |
+| Layer | Grid | Lag 1 | Post-ChatGPT | Lowest leave-one-out | Explosive stocks | Verdict |
 |:----------------|:---:|------:|------:|:----------------|:------------|:---------------|
 | Memory, storage & equipment | 16 | 3.36\* | 3.91\*\* | 3.79\*\* | 2 of 8 (WDC, STX) | Segment-wide, storage-led |
 | Power & data centres | 9 | 3.00\*\* | 1.48 | 2.55 (without VST or VRT) | 1 of 8 (VST) | Concentrated |
@@ -98,11 +100,9 @@ and test $H_0: \beta = 0$ (unit root) against $H_1: \beta > 0$ (explosive). GSAD
 | Software | 2 | 1.63 | 0.84 | – | 0 of 9 | None |
 | Staples (control) | 1 | 0.63 | 0.29 | – | 0 of 8 | None |
 
-: Robustness and concentration. Grid: specifications rejecting at 5%. Lag 1, post-ChatGPT window (Dec 2022–Oct 2026, T = 47) and leave-one-out: GSADF in the main setting. Explosive stocks: constituents explosive at 5% on their own (0.4 expected by chance per layer). \* 10%, \*\* 5%. {#tbl-robust}
+: Robustness and concentration. Grid: number of the 16 specifications rejecting at 5%. Lag 1, post-ChatGPT window (Dec 2022–Oct 2026, T = 47) and leave-one-out: GSADF in the main setting. Explosive stocks: constituents explosive at 5% on their own (0.4 expected by chance per layer). \* 10%, \*\* 5%. {#tbl-robust}
 
-**Timing.** Power and data centres goes first (August 2023–January 2025): its index relative to the S&P 500 roughly doubled over the episode (@fig-rel). Memory, storage and equipment follows (January–June 2026): relative to the market its index rose from 350 to 951 within six months, then fell back to 586 by October 2026. Chips, cloud and software have no explosive episode.
-
-![Equal-weighted AI-layer indices relative to the S&P 500 (January 2015 = 100, log scale).](output/figures/paper_fig1_relative.png){#fig-rel width=100%}
+**Timing.** Power and data centres goes first (August 2023–January 2025): its index relative to the S&P 500 roughly doubled over the episode. Memory, storage and equipment follows (January–June 2026): relative to the market its index rose from 350 to 951 within six months, then fell back to 586 by October 2026. Chips, cloud and software have no explosive episode.
 
 **Discussion.** The hypotheses are largely confirmed. Layers differ (H1): the explosive behaviour sits neither in Nvidia, which is not explosive in log prices, nor across the whole chain. The control is not explosive in the main setting (H2). Definition and critical values drive most other flags (H3). H4 holds for power but not for memory. Our Nvidia result differs from Basele et al. (2025) because the design differs: they test 2022–2025 against the Nasdaq, we test 2015–2026 against the S&P 500, and Nvidia is explosive in our data only on price levels. The pattern fits a story of physical bottlenecks: first electricity and data-centre capacity, then memory and storage. Such bottlenecks can also raise expected earnings, so the episodes are consistent with exuberance but do not prove a speculative bubble (Chen et al., 2026). Four limitations remain. The stock lists were chosen in 2026, although the memory list was fixed before any results and the power layer, which has no laggard, gives the weaker result. Six layer tests make one false alarm at 5% plausible, and neither result passes 1%. The post-ChatGPT window is short: the wild bootstrap detects a simulated bubble in only 44% of samples of this length. Finally, the S&P 500 itself carries large AI weights, so the market adjustment may remove part of the AI effect.
 
