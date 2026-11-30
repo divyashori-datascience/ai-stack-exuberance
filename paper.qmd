@@ -24,11 +24,19 @@ format:
     fig-cap-location: bottom
     include-in-header:
       text: |
+        #set figure(placement: auto)
         #show table: set text(size: 9pt)
         #show table.cell: set par(justify: false)
         #show figure.caption: set text(size: 9.5pt)
 lang: en
 ---
+
+```{=typst}
+#v(1fr)
+#align(center)[#text(size: 10pt)[Time Series Analysis in Finance – TSF01 \
+MSc Applied Data Science & AI, HSLU, autumn term 2026 \
+Lecturers: Thomas Ankenbrand and Denis Bieri]]
+```
 
 {{< pagebreak >}}
 
@@ -42,17 +50,17 @@ Our contribution is a systematic layer-level comparison, not a new test. To our 
 
 # Literature and basics
 
-**Explosive-root tests.** A rational bubble makes the price grow faster than fundamentals justify, so the log price follows an explosive rather than a unit-root process. Phillips, Shi and Yu (2015, PSY) test this with right-tailed augmented Dickey–Fuller (ADF) regressions estimated recursively over many sub-samples. The generalised sup ADF (GSADF) statistic takes the largest ADF statistic over all windows and can detect several episodes in one sample. The backward sup ADF (BSADF) sequence dates the start and end of each episode. The tests are implemented in the R package *exuber* (Vasilopoulos, Pavlidis and Martínez-García, 2022).
+**Explosive-root tests.** Under a rational bubble, the price contains a bubble component that grows at an explosive rate, so prices show an explosive root that fundamentals alone would not produce (Diba and Grossman, 1988). Phillips, Wu and Yu (2011) turned this into recursive right-tailed augmented Dickey–Fuller (ADF) tests and dated the escalation of the 1990s Nasdaq, the closest historical parallel to the AI boom. Phillips, Shi and Yu (2015, PSY) generalise the recursion to many sub-samples. The generalised sup ADF (GSADF) statistic takes the largest ADF statistic over all windows and can detect several episodes in one sample. The backward sup ADF (BSADF) sequence dates the start and end of each episode. The tests are implemented in the R package *exuber* (Vasilopoulos, Pavlidis and Martínez-García, 2022).
 
-**Changing volatility.** Standard critical values assume constant volatility. Harvey, Leybourne, Sollis and Taylor (2016) show that changing volatility distorts the size of these tests and propose wild-bootstrap critical values that adapt to each series. Equity returns show strong volatility clustering, so this matters here.
+**Changing volatility.** Standard critical values assume constant volatility. Harvey, Leybourne, Sollis and Taylor (2016) show that changing volatility distorts the size of these tests and propose wild-bootstrap critical values that adapt to each series.
 
 **Explosive is not the same as a bubble.** Chen et al. (2026) show that fast technology adoption and changing fundamentals can produce explosive price paths without a speculative bubble. We therefore use *explosive* for the statistical result and *exuberance* for our interpretation.
 
-**AI applications.** Basele et al. (2025) use monthly data, divide each stock by the Nasdaq (and alternatively adjust for Fama–French factors) and test, among other periods, December 2022–January 2025 (26 observations) with full-sample GSADF tests. Sarkar and Wells (2026) use daily data and a volatility-robust date-stamping procedure for twelve firms. Wang and Chen (2026) propose a layered view of the AI economy but do not test it on prices. We take that layered view to the data.
+**AI applications.** Basele et al. (2025) use monthly data, divide each stock by the Nasdaq (and alternatively adjust for Fama–French factors) and test, among other periods, December 2022–January 2025 (26 observations) with full-sample GSADF tests. Sarkar and Wells (2026) use daily data and a volatility-robust date-stamping procedure for twelve firms. Wang and Chen (2026) propose a layered view of the AI economy without layer-level price tests. We take that layered view to the data.
 
 # Data, method and hypotheses
 
-**Data and indices.** We use adjusted month-end closing prices from Yahoo Finance (R package *quantmod*) from January 2015 to October 2026 (T = 142). Each of the five AI layers holds 8–9 US-listed stocks chosen by business line: *core* firms whose main business is the layer's AI-relevant product, and *laggards* with weak AI exposure, included against hindsight bias (Appendix A). Eight consumer-staples firms form a control layer that should not be flagged. Each layer index is the equal-weighted average of monthly simple returns, rebalanced monthly and rebased to 100 in January 2015. A stock enters from its first full month of trading, and every layer has at least four priced stocks from the start. No stock contributes more than 23% of any AI layer's cumulative return.
+**Data and indices.** We use adjusted month-end closing prices from Yahoo Finance (R package *quantmod*) from January 2015 to October 2026 (T = 142). Monthly data keep the wild bootstrap computationally feasible and match Basele et al. (2025); the 2015 start gives about eight years before ChatGPT with at least four stocks in every layer. Each of the five AI layers holds 8–9 US-listed stocks chosen by business line: *core* firms whose main business is the layer's AI-relevant product, and *laggards* with weak AI exposure, included against hindsight bias (Appendix A). Eight consumer-staples firms form a control layer that should not be flagged. Each layer index is the equal-weighted average of monthly simple returns, rebalanced monthly and rebased to 100 in January 2015. A stock enters from its first full month of trading, and every layer has at least four priced stocks from the start. No stock contributes more than 23% of any AI layer's cumulative return.
 
 **Main series.** We test whether a layer ran away *from the market*, not whether the market rose. The main series is $y_t = \log(I_t / S_t)$, where $I_t$ is the layer index and $S_t$ the S&P 500 (SPY, adjusted), both rebased to 100. This specification was fixed in our feasibility study before any results. Raw log prices are the first robustness check. @fig-rel shows the six main series.
 
@@ -64,16 +72,16 @@ and test $H_0: \beta = 0$ (unit root) against $H_1: \beta > 0$ (explosive). GSAD
 
 **Hypotheses.** From the literature and our feasibility study we expect:
 
-- **H1 (Where):** layers differ; explosive behaviour is not confined to one stock and does not cover the whole chain.
+- **H1 (Where):** explosive behaviour differs across layers. We consider three competing outcomes: a one-stock story (Nvidia), a chips story, or a chain-wide move.
 - **H2 (Control):** the staples control is not explosive.
 - **H3 (Robustness):** verdicts depend on the definition (log or level) and the critical values (wild bootstrap or Monte Carlo).
-- **H4 (Concentration):** an explosive layer verdict may be driven by one or two stocks.
+- **H4 (Concentration):** where a layer is explosive, the verdict depends on one or two stocks.
 
 **Robustness checks.** A grid of 16 specifications per layer (log or level price × wild-bootstrap or Monte Carlo critical values × full or post-ChatGPT window × raw or market-adjusted); lag 1; sector ETFs as a check free of our stock selection; GSADF on each of the 49 stocks; leave-one-out indices; and a simulation of size and power.
 
 # Results and discussion
 
-**Main result.** @tbl-main and @fig-bsadf show the main setting. Relative to the S&P 500, two of the five AI layers are explosive at 5%: memory, storage and equipment (GSADF 4.18 against a critical value of 3.39) and power and data centres (3.53 against 2.96). Neither passes 1%. Chips, cloud, software, the staples control and the S&P 500 itself are not explosive. Sector ETFs agree: SMH, IGV, SKYY and XLP, each measured against the S&P 500, are not explosive. Memory is explosive on raw prices too, but there it also shows episodes in 2017–18 and 2021, ordinary memory-chip cycles before ChatGPT. Against the market only the 2026 episode remains. Power is explosive only relative to the market. Chips outperformed the market most over the whole period (@fig-rel), but at a steady pace: a constant growth rate is a straight line in log prices, which GSADF does not treat as explosive.
+**Main result.** @tbl-main and @fig-bsadf show the main setting. Relative to the S&P 500, two of the five AI layers are explosive at 5%: memory, storage and equipment (GSADF 4.18 against a critical value of 3.39) and power and data centres (3.53 against 2.96). Neither passes 1%. Chips, cloud, software, the staples control and the S&P 500 itself are not explosive. Sector ETFs agree: SMH, IGV, SKYY and XLP, each measured against the S&P 500, are not explosive. Memory is explosive on raw prices too, but there it also shows episodes in 2017–18 and 2021, ordinary memory-chip cycles before ChatGPT. Against the market only the 2026 episode remains. Power is explosive only relative to the market. Outperformance alone is not explosiveness: GSADF asks whether growth accelerates beyond what the volatility of the series explains. Chips gained the most over the whole period (@fig-rel), but its gains were spread over a decade and came with high volatility.
 
 | Layer | GSADF | 95% CV | 99% CV | Episode (main) | Raw GSADF (95% CV) |
 |:--------------------|------:|------:|------:|:-----------------|:--------------|
@@ -104,7 +112,7 @@ and test $H_0: \beta = 0$ (unit root) against $H_1: \beta > 0$ (explosive). GSAD
 
 **Timing.** Power and data centres goes first (August 2023–January 2025): its index relative to the S&P 500 roughly doubled over the episode. Memory, storage and equipment follows (January–June 2026): relative to the market its index rose from 350 to 951 within six months, then fell back to 586 by October 2026. Chips, cloud and software have no explosive episode.
 
-**Discussion.** The hypotheses are largely confirmed. Layers differ (H1): the explosive behaviour sits neither in Nvidia, which is not explosive in log prices, nor across the whole chain. The control is not explosive in the main setting (H2). Definition and critical values drive most other flags (H3). H4 holds for power but not for memory. Our Nvidia result differs from Basele et al. (2025) because the design differs: they test 2022–2025 against the Nasdaq, we test 2015–2026 against the S&P 500, and Nvidia is explosive in our data only on price levels. The pattern fits a story of physical bottlenecks: first electricity and data-centre capacity, then memory and storage. Such bottlenecks can also raise expected earnings, so the episodes are consistent with exuberance but do not prove a speculative bubble (Chen et al., 2026). Four limitations remain. The stock lists were chosen in 2026, although the memory list was fixed before any results and the power layer, which has no laggard, gives the weaker result. Six layer tests make one false alarm at 5% plausible, and neither result passes 1%. The post-ChatGPT window is short: the wild bootstrap detects a simulated bubble in only 44% of samples of this length. Finally, the S&P 500 itself carries large AI weights, so the market adjustment may remove part of the AI effect.
+**Discussion.** Layers differ (H1), but none of our three outcomes fits: the explosive behaviour sits neither in Nvidia, which is not explosive in log prices, nor in chips, nor across the whole chain, but in two infrastructure layers. The control is not explosive in the main setting (H2). Definition and critical values drive most other flags (H3). H4 holds for power but not for memory. Our Nvidia result differs from Basele et al. (2025) because the design differs: they test 2022–2025 against the Nasdaq, we test 2015–2026 against the S&P 500, and Nvidia is explosive in our data only on price levels. One reading of this pattern, ours rather than the tests', is a sequence of physical bottlenecks: first electricity and data-centre capacity, then memory and storage. Such bottlenecks can also raise expected earnings, so the episodes are consistent with exuberance but do not prove a speculative bubble (Chen et al., 2026). Four limitations remain. The stock lists were chosen in 2026, although the memory list was fixed before any results and the power layer, which has no laggard, gives the weaker result. Six layer tests make one false alarm at 5% plausible, and neither result passes 1%. The post-ChatGPT window is short: the wild bootstrap detects a simulated bubble in only 44% of samples of this length. Finally, the S&P 500 itself carries large AI weights, so the market adjustment may remove part of the AI effect.
 
 # Conclusion
 
@@ -112,23 +120,35 @@ Explosive price behaviour in the AI stack is not a one-stock story and not chain
 
 {{< pagebreak >}}
 
+```{=typst}
+#set figure(placement: none)
+```
+
 # References {.unnumbered}
 
-Basele, R. B., Phillips, P. C. B., & Shi, S. (2025). Speculative bubbles in the recent AI boom: Nasdaq and the Magnificent Seven. *Journal of Time Series Analysis*, 46(5), 814–828.
+Basele, R. B., Phillips, P. C. B., & Shi, S. (2025). Speculative bubbles in the recent AI boom: Nasdaq and the Magnificent Seven. *Journal of Time Series Analysis*, 46(5), 814–828. doi:10.1111/jtsa.12835.
 
-Chen, Chen, Huang, Li, & Zhang (2026). Technology fundamentals and false bubble detection: Evidence from dot-com and AI episodes. arXiv 2604.25826.
+Chen, H., Chen, L., Huang, D., Li, Y., & Zhang, Z. (2026). Technology fundamentals and false bubble detection: Evidence from dot-com and AI episodes. arXiv:2604.25826.
+
+Diba, B. T., & Grossman, H. I. (1988). Explosive rational bubbles in stock prices? *American Economic Review*, 78(3), 520–530.
 
 Harvey, D. I., Leybourne, S. J., Sollis, R., & Taylor, A. M. R. (2016). Tests for explosive financial bubbles in the presence of non-stationary volatility. *Journal of Empirical Finance*, 38, 548–574.
 
+Phillips, P. C. B., Wu, Y., & Yu, J. (2011). Explosive behavior in the 1990s Nasdaq: When did exuberance escalate asset values? *International Economic Review*, 52(1), 201–226.
+
 Phillips, P. C. B., Shi, S., & Yu, J. (2015). Testing for multiple bubbles: Historical episodes of exuberance and collapse in the S&P 500. *International Economic Review*, 56(4), 1043–1078.
 
-Sarkar, & Wells (2026). Is there an AI bubble? Robust date-stamping for periods of exuberance. *Frontiers of Mathematical Finance*. doi:10.3934/fmf.2026005.
+Sarkar, A., & Wells, M. T. (2026). Is there an AI bubble? Robust date-stamping for periods of exuberance. *Frontiers of Mathematical Finance*. doi:10.3934/fmf.2026005 (preprint arXiv:2604.12062).
 
 Vasilopoulos, K., Pavlidis, E., & Martínez-García, E. (2022). exuber: Recursive right-tailed unit root testing with R. *Journal of Statistical Software*, 103(10).
 
-Wang, & Chen (2026). Boom, bubble, or buildout? A multi-method evaluation of whether artificial intelligence is in an ongoing financial bubble. arXiv 2606.01575.
+Wang, Q., & Chen, Z. (2026). Boom, bubble, or buildout? A multi-method evaluation of whether artificial intelligence is in an ongoing financial bubble. arXiv:2606.01575.
 
-# Appendix A. Constituents {.unnumbered}
+{{< pagebreak >}}
+
+# Appendix {.unnumbered}
+
+## A. Constituents {.unnumbered}
 
 | Layer | Core | Laggards |
 |:------------------|:--------------------------------------------|:---------------|
@@ -141,9 +161,9 @@ Wang, & Chen (2026). Boom, bubble, or buildout? A multi-method evaluation of whe
 
 : Index constituents. Selection rationale and first month in each index: `data/constituents.csv` and `output/tables/constituents_appendix.csv`. {#tbl-cons}
 
-# Appendix B. Sensitivity grid and simulation {.unnumbered}
+{{< pagebreak >}}
 
-![GSADF statistic for each layer under the 16 specifications (definition, critical values, window, market adjustment). Colour: GSADF relative to its 95% critical value. \* 10%, \*\* 5%, \*\*\* 1%.](output/figures/paper_figA_grid.png){#fig-grid width=100%}
+## B. Simulation and sensitivity grid {.unnumbered}
 
 | Simulated process | Monte Carlo CV, T = 142 / 47 | Wild bootstrap, T = 142 / 47 |
 |:-----------------------------------|:------------:|:------------:|
@@ -153,3 +173,11 @@ Wang, & Chen (2026). Boom, bubble, or buildout? A multi-method evaluation of whe
 | PSY single bubble (power) | 77% / 82% | 65% / 44% |
 
 : Rejection rates at 5% in 200 simulated series per cell. Size: lower is better (nominal 5%). Power: higher is better. {#tbl-sim}
+
+![GSADF statistic for each layer under the 16 specifications (definition, critical values, window, market adjustment). Colour: GSADF relative to its 95% critical value. \* 10%, \*\* 5%, \*\*\* 1%.](output/figures/paper_figA_grid.png){#fig-grid width=100%}
+
+{{< pagebreak >}}
+
+## C. Code and data {.unnumbered}
+
+All results can be reproduced from the repository [github.com/divyashori-datascience/ai-stack-exuberance](https://github.com/divyashori-datascience/ai-stack-exuberance). `Rscript run_all.R --no-download` rebuilds every table and figure from the cached prices in `data/` (about 30 minutes; fixed random seeds), and `quarto render paper.qmd` renders this paper. Methodological decisions and their dates are recorded in `docs/decisions_log.md`.
