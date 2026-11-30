@@ -3,7 +3,8 @@
 #  (a) Replication of the published Nvidia finding (Basele, Phillips & Shi) and
 #      the other bridge stocks: which setting is needed to flag them?
 #      log/level x wild bootstrap/Monte Carlo x monthly/weekly, full window.
-#  (b) Weekly vs monthly for the layer indices (primary setting, log, raw):
+#  (b) Weekly vs monthly for the layer indices (main setting: log relative to
+#      S&P 500; SPY itself raw):
 #      is the monthly design an artefact?
 # Weekly runs (T ~ 615) use Monte Carlo critical values only: the wild bootstrap
 # re-estimates ~160k BSADF regressions per draw at this T, which is impractical
@@ -47,11 +48,15 @@ rep |> mutate(cell = paste0(round(gsadf, 2), stars)) |>
 idx_w <- read_csv(P("data/processed/layer_indices_weekly.csv"), show_col_types = FALSE) |>
   filter(date <= END_DATE)
 wk <- map(c(LAYERS, "SPY"), \(l) {
-  y <- log(idx_w[[l]] / idx_w[[l]][1] * 100)
-  run_gsadf(y, idx_w$date, l, "mc")
+  adj <- if (l == "SPY") "raw" else PRIMARY_ADJUST
+  y <- transform_series(idx_w[[l]], idx_w$SPY, "log", adj)
+  r <- run_gsadf(y, idx_w$date, l, "mc")
+  r$summary  <- r$summary  |> mutate(adjust = adj)
+  r$episodes <- r$episodes |> mutate(adjust = adj)
+  r
 })
 wk_sum <- map(wk, "summary") |> list_rbind()
 write_csv(wk_sum, P("output/tables/gsadf_weekly_layers.csv"))
 write_csv(map(wk, \(m) m$episodes |> mutate(cv_type = "mc")) |> list_rbind(),
           P("output/tables/episodes_weekly_layers.csv"))
-print(wk_sum |> select(series, cv_type, T, minw, min_dur, gsadf, cv95, stars, n_episodes, months_explosive))
+print(wk_sum |> select(series, adjust, cv_type, T, minw, min_dur, gsadf, cv95, stars, n_episodes, months_explosive))
