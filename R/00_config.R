@@ -47,3 +47,5 @@ SIG_LEVEL   <- 0.95    # 95% critical values
 SEED        <- 20261123
 
 
+# ---- Primary model (fixed 20 Nov 2026 in the feasibility study, before results) ----
+PRIMARY_ADJUST <- "relative"   # log(layer / S&P 500); "raw" is the first robustness check

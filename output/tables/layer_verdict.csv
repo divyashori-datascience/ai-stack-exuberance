@@ -1,0 +1,7 @@
+layer,index_gsadf,index_cv95,index_explosive,min_gsadf_loo,flipped_by,n_tested,n_explosive,expected_by_chance,explosive_names,gsadf_wo_explosive,cv95_wo_explosive,stars_wo_explosive,reject_wo_explosive,verdict
+chips,1.9729680939343834,3.0575678300640674,FALSE,1.5330180665565756,,8,0,0.4,,NA,NA,NA,NA,"none: index not explosive, stock hits within chance"
+memory_equipment,4.176965720653025,3.387753744390147,TRUE,3.7932740711621156,,8,2,0.4,WDC STX,3.412592622680138,3.436984450148501,*,FALSE,segment-wide but led by WDC STX: survives dropping any single stock; without all of them GSADF 3.41 vs 5% CV 3.44 (*)
+cloud,0.5103120099676067,3.168161714641467,FALSE,0.315229831354732,,8,0,0.4,,NA,NA,NA,NA,"none: index not explosive, stock hits within chance"
+power_datacentre,3.53353083957058,2.962102852371582,TRUE,2.554720458314492,VST VRT,8,1,0.4,VST,2.554720458314492,2.9174614595663715,*,FALSE,concentrated: loses 5% significance without VST VRT
+software,1.5533917327844984,2.77539313684989,FALSE,1.0635292797719225,,9,0,0.45,,NA,NA,NA,NA,"none: index not explosive, stock hits within chance"
+staples,0.30647256416516583,2.6605234078306053,FALSE,0.18471155942009707,,8,0,0.4,,NA,NA,NA,NA,"none: index not explosive, stock hits within chance"

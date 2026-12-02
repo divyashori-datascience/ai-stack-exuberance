@@ -4,3 +4,9 @@
 *.Rproj
 .DS_Store
 Rplots.pdf
+
+# Quarto render leftovers
+.quarto/
+*_files/
+*.typ
+report/*.pdf

@@ -66,7 +66,8 @@ get_mc_cv <- function(n, minw, lag = 0L) {
 }
 
 run_gsadf <- function(y, dates, name, cv_type = c("wb", "mc"), lag = ADF_LAG,
-                      minw = psy_minw(length(y)), min_dur = psy_mindur(length(y))) {
+                      minw = psy_minw(length(y)), min_dur = psy_mindur(length(y)),
+                      stamp_only_if_reject = TRUE) {
   cv_type <- match.arg(cv_type)
   df  <- setNames(data.frame(y), name)
   df  <- data.frame(date = dates, df); names(df)[2] <- name
@@ -94,10 +95,14 @@ run_gsadf <- function(y, dates, name, cv_type = c("wb", "mc"), lag = ADF_LAG,
                          as.character(dates[idx[s:e][which.max(y[idx[s:e]])]])) |> as.Date())
     else tibble(series = character(), start = as.Date(character()), end = as.Date(character()),
                 duration = integer(), peak_date = as.Date(character()))
+  # Test first, then date (PSY 2015): keep episodes only if the full-sample GSADF rejects at 5%
+  if (stamp_only_if_reject && !(stat > cv95)) episodes <- episodes[0, ]
+  # Flag episodes that start at the first testable month (possible start-of-sample artefact)
+  episodes <- episodes |> mutate(starts_at_first_test_date = start == dates[idx[1]])
   list(est = est, cv = cv,
        summary = tibble(series = name, T = length(y), minw = minw, min_dur = min_dur, lag = lag,
                         cv_type = cv_type, gsadf = stat, cv90 = cv90, cv95 = cv95, cv99 = cv99,
-                        reject_95 = stat > cv95,
+                        reject_95 = stat > cv95, reject_99 = stat > cv99,
                         stars = case_when(stat > cv99 ~ "***", stat > cv95 ~ "**", stat > cv90 ~ "*", TRUE ~ ""),
                         n_episodes = nrow(episodes),
                         months_explosive = sum(episodes$duration)),
