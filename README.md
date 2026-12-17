@@ -140,7 +140,8 @@ ai-stack-exuberance/
 - Each layer is an **equal-weighted index**, rebalanced monthly and rebased to 100 at January 2015.
 - A stock enters from its first **full** month of trading.
 - An index starts once at least 4 stocks have prices. All layers meet this from the start.
-- Each layer deliberately includes **laggards** (e.g. Intel, IBM, Adobe) to limit hindsight bias.
+- Four of the five AI layers include **laggards** (e.g. Intel, IBM, Adobe) to limit hindsight bias; power & data centres has none.
+- No single stock contributes more than 23% of any AI layer's return.
 
 ---
 
@@ -150,15 +151,16 @@ ai-stack-exuberance/
 |---|---|---|
 | Baseline | Left-tailed ADF on prices and returns | Confirm unit root in prices, stationary returns |
 | **Main** | Right-tailed GSADF (Phillips, Shi & Yu 2015) | Test each layer for explosive behaviour |
-| Date-stamping | BSADF sequence vs critical values | Identify when episodes start and end |
+| Date-stamping | BSADF sequence vs critical values | Date episodes, only where GSADF is significant at 5% |
 | Critical values | Wild bootstrap (primary) and Monte Carlo | Wild bootstrap is robust to changing volatility |
-| Robustness | 16-setting grid, lag 1, single stocks, leave-one-out | Check the verdict is not an artefact |
+| Robustness | Raw prices, 16-setting grid, lag 1, sector ETFs, all 49 stocks, leave-one-out, Nvidia replication, weekly data | Check the verdict is not an artefact or driven by few stocks |
 | Validation | Simulation of random walks and bubbles | Measure false-alarm rate and detection power |
 
 **Key settings**
 
 | Parameter | Value |
 |---|---|
+| Main series | log(layer index ÷ S&P 500), fixed before any results |
 | Minimum window | ⌊T(0.01 + 1.8/√T)⌋ → 22 months (full), 12 months (post-ChatGPT) |
 | Minimum episode length | round(log T) → 5 months (full), 4 months (post-ChatGPT) |
 | ADF lag | 0 (lag 1 as a robustness check) |
@@ -209,14 +211,16 @@ rmarkdown::render("final_reports/Where_in_the_AI_stack_is_the_exuberance_paper.R
 | `output/tables/gsadf_leave_one_out.csv` | Leave-one-out results |
 | `output/tables/replication_bridge.csv` | Nvidia / big-tech replication |
 | `output/tables/simulation_size_power.csv` | Simulation results |
-| `output/figures/` | Six figures used in the report |
+| `output/figures/` | Nine figures used in the paper, analysis report and slides |
 
 ---
 
 ## 8. Limitations
 
 - **Survivorship bias:** Yahoo data exclude delisted firms.
-- **Hindsight in selection:** reduced by including laggards in every layer.
+- **Hindsight in selection:** stock lists were chosen in 2026; reduced by laggards in four of five AI layers.
+- **Multiple testing:** six layers are tested, and neither explosive result passes the 1% level.
+- **Market adjustment:** the S&P 500 itself holds large AI weights, so dividing by it may absorb part of the AI effect.
 - **Short post-ChatGPT window:** with 47 months, the test has limited power to detect bubbles.
 - **Weekly check:** uses Monte Carlo critical values only; the wild bootstrap was too slow at weekly frequency.
 - **Date labels:** index dates show the first day of the month but refer to month-end prices.
@@ -225,6 +229,9 @@ rmarkdown::render("final_reports/Where_in_the_AI_stack_is_the_exuberance_paper.R
 
 ## 9. References
 
-- Phillips, P. C. B., Shi, S. & Yu, J. (2015). Testing for Multiple Bubbles. *International Economic Review*.
-- Vasilopoulos, K., Pavlidis, E. & Martínez-García, E. (2022). exuber: Recursive Right-Tailed Unit Root Testing with R. *Journal of Statistical Software*.
-- Basele, Phillips & Shi (2026). From Innovation to Speculation: AI and the Magnificent Seven. Cowles Foundation Discussion Paper 2537.
+- Basele, R. B., Phillips, P. C. B. & Shi, S. (2025). Speculative bubbles in the recent AI boom: Nasdaq and the Magnificent Seven. *Journal of Time Series Analysis*, 46(5), 814–828.
+- Harvey, D. I., Leybourne, S. J., Sollis, R. & Taylor, A. M. R. (2016). Tests for explosive financial bubbles in the presence of non-stationary volatility. *Journal of Empirical Finance*, 38, 548–574.
+- Phillips, P. C. B., Shi, S. & Yu, J. (2015). Testing for multiple bubbles: Historical episodes of exuberance and collapse in the S&P 500. *International Economic Review*, 56(4), 1043–1078.
+- Vasilopoulos, K., Pavlidis, E. & Martínez-García, E. (2022). exuber: Recursive right-tailed unit root testing with R. *Journal of Statistical Software*, 103(10).
+
+Full reference list: see the paper.
