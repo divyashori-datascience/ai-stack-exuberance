@@ -1,0 +1,358 @@
+---
+title: "Where in the AI Stack Is the Exuberance?"
+subtitle: "Detailed analysis report: data, method, results and robustness"
+author: "Michele Mogos · Divya Shori"
+date: "Time Series Analysis in Finance (TSF01) · HSLU · 18 December 2026"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    number_sections: true
+    code_folding: show
+    theme: flatly
+    highlight: tango
+    df_print: kable
+---
+
+```{r setup, include=FALSE}
+# This report re-runs the core of the analysis live (data, indices, ADF, main
+# GSADF test and date-stamping) and loads the heavier robustness results from
+# output/tables/, which the scripts in R/ produce (see run_all.R).
+# Knit from the repository root with:
+#   rmarkdown::render("final_reports/Where_in_the_AI_stack_is_the_exuberance_analysis.Rmd")
+knitr::opts_knit$set(root.dir = "..")          # run every chunk from the repository root
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 9, fig.height = 5,
+                      fig.align = "center", out.width = "100%")
+fig <- function(f) knitr::include_graphics(file.path("..", "output/figures", f), error = FALSE)
+```
+
+# Research questions and design
+
+Public debate asks whether AI stocks are in a bubble. Published tests examine the Nasdaq and a few flagship firms. We ask **where** in the AI value chain explosive price behaviour occurs:
+
+- **RQ1 (Where):** is it one stock (Nvidia), one layer (chips) or the whole chain?
+- **RQ2 (Robustness):** does the answer survive changes in definition, critical values, sample window and market adjustment, and is it driven by a few stocks?
+- **RQ3 (Timing):** if several layers are explosive, in which order? (descriptive)
+
+**Hypotheses**, fixed in our feasibility study before any results:
+
+| | Hypothesis |
+|---|---|
+| H1 | Explosive behaviour differs across layers (one-stock, chips-only or chain-wide outcome). |
+| H2 | The consumer-staples control is not explosive. |
+| H3 | Verdicts depend on the definition (log or level) and on the critical values (wild bootstrap or Monte Carlo). |
+| H4 | Where a layer is explosive, the verdict depends on one or two stocks. |
+
+**Main setting:** each layer index relative to the S&P 500, $y_t = \log(I_t / S_t)$, monthly, January 2015 – October 2026 ($T = 142$), GSADF with lag 0 and wild-bootstrap critical values, episodes dated only where the test is significant at 5%.
+
+The analysis is split into numbered scripts in `R/`; this report shows each step with its code and output.
+
+```{r config}
+source("R/00_config.R")   # sample dates, window rules, seeds, layer names
+source("R/utils.R")       # index construction, transformations, GSADF wrapper
+suppressPackageStartupMessages({ library(knitr); library(kableExtra); library(urca) })
+show <- function(d, cap = NULL, digits = 2)
+  kbl(d, digits = digits, caption = cap) |>
+  kable_styling(bootstrap_options = c("striped", "condensed", "hover"), full_width = FALSE)
+cat("Sample:", format(START_DATE), "to", format(END_DATE), "| main adjustment:", PRIMARY_ADJUST,
+    "| wild-bootstrap draws:", NBOOT, "| seed:", SEED)
+```
+
+# Data
+
+## Universe
+
+49 US-listed stocks in five AI layers plus a consumer-staples control, 8–9 per layer. *Core* firms have the layer's AI-relevant product as their main business; *laggards* have weak AI exposure and are included to limit hindsight bias.
+
+```{r universe}
+cons  <- read_csv("data/constituents.csv", show_col_types = FALSE)
+bench <- read_csv("data/benchmarks.csv",   show_col_types = FALSE)
+cons |> count(layer, role) |> tidyr::pivot_wider(names_from = role, values_from = n, values_fill = 0) |>
+  arrange(match(layer, LAYERS)) |> show("Stocks per layer and role")
+```
+
+```{r universe-list}
+cons |> select(layer, ticker, name, role, rationale) |> arrange(match(layer, LAYERS), role, ticker) |>
+  show("All constituents with selection rationale")
+```
+
+Benchmarks and cross-checks: `r paste(bench$ticker, collapse = ", ")` (SPY for the market adjustment, sector ETFs as a check independent of our stock selection, AAPL and TSLA to complete the Magnificent Seven for the Nvidia replication).
+
+## Raw data
+
+Daily adjusted closing prices from Yahoo Finance, downloaded with `R/01_download.R` (`quantmod`) and stored in `data/raw/daily_adjusted.csv`, so the analysis runs without calling the API.
+
+```{r raw}
+daily <- read_csv("data/raw/daily_adjusted.csv", show_col_types = FALSE)
+tibble(rows = nrow(daily), tickers = n_distinct(daily$ticker),
+       first_date = min(daily$date), last_date = max(daily$date),
+       missing_prices = sum(is.na(daily$adjusted))) |> show("Raw data overview")
+cat(readLines("data/raw/download_log.txt"), sep = "\n")
+```
+
+## Month-end prices
+
+The analysis uses the last trading day of each month. December 2014 is kept only so that January 2015 has a return.
+
+```{r monthly}
+monthly <- to_period_end(daily |> filter(date <= END_DATE), "month") |>
+  filter(date >= as.Date("2014-12-01"))
+saved <- read_csv("data/processed/monthly_prices.csv", show_col_types = FALSE)
+cat("Month-end observations:", nrow(monthly), "| identical to data/processed/monthly_prices.csv:",
+    isTRUE(all.equal(arrange(monthly, ticker, date)$price, arrange(saved, ticker, date)$price, tolerance = 1e-8)))
+```
+
+# Index construction
+
+Each layer index is the equal-weighted average of monthly simple returns, rebalanced monthly and rebased to 100 in January 2015. A stock contributes a return in month $t$ only if it has prices at the end of $t-1$ and $t$, so a listing month never enters. An index starts once at least four stocks have prices.
+
+```{r indices}
+idx <- map(LAYERS, \(l) build_ew_index(monthly, cons$ticker[cons$layer == l]) |>
+             filter(date >= START_DATE) |> mutate(index = 100 * index / first(index), layer = l)) |>
+  list_rbind() |> select(date, layer, index) |>
+  tidyr::pivot_wider(names_from = layer, values_from = index) |>
+  left_join(monthly |> filter(ticker == "SPY", date >= START_DATE) |>
+              transmute(date, SPY = 100 * price / first(price)), by = "date")
+saved_idx <- read_csv("data/processed/layer_indices_monthly.csv", show_col_types = FALSE)
+cat("Months:", nrow(idx), "| identical to saved indices:",
+    isTRUE(all.equal(as.data.frame(idx[, c(LAYERS, "SPY")]),
+                     as.data.frame(saved_idx[, c(LAYERS, "SPY")]), tolerance = 1e-8)))
+```
+
+**Coverage check.** Every layer has at least four priced stocks from the sample start.
+
+```{r coverage}
+read_csv("output/tables/coverage.csv", show_col_types = FALSE) |> show("Coverage by layer")
+```
+
+**Concentration check.** Share of each layer's cumulative arithmetic return contributed by its largest stock. No stock contributes more than 23% of any AI layer over the full sample.
+
+```{r contributions}
+read_csv("output/tables/contributions.csv", show_col_types = FALSE) |>
+  group_by(layer, window) |> slice_max(share, n = 1) |> ungroup() |>
+  arrange(window, match(layer, LAYERS)) |> mutate(share = scales::percent(share, 0.1)) |>
+  select(window, layer, largest_contributor = ticker, share) |> show("Largest single-stock contribution")
+```
+
+## The main series
+
+```{r plot-indices, fig.height=5.5}
+rel <- idx |> mutate(across(all_of(LAYERS), \(x) 100 * x / SPY)) |>
+  select(date, all_of(LAYERS)) |> tidyr::pivot_longer(-date, names_to = "layer", values_to = "rel")
+ggplot(rel, aes(date, rel, colour = layer)) +
+  geom_hline(yintercept = 100, colour = "grey60") +
+  geom_vline(xintercept = CHATGPT_DATE, linetype = 2, colour = "grey50") +
+  geom_line(linewidth = 0.8) + scale_y_log10() +
+  scale_colour_manual(values = c(chips = "#2a6f97", memory_equipment = "#c1121f", cloud = "#6a4c93",
+                                 power_datacentre = "#e09f3e", software = "#2b9348", staples = "#7f7f7f"),
+                      labels = LAYER_LABELS) +
+  labs(title = "Layer indices relative to the S&P 500 (Jan 2015 = 100, log scale)",
+       subtitle = "Above 100: the layer beat the market since January 2015. Dashed line: ChatGPT launch.",
+       x = NULL, y = NULL, colour = NULL) + theme_minimal(base_size = 12) + theme(legend.position = "bottom")
+```
+
+# Baseline: standard ADF tests
+
+Before testing for explosive roots we confirm the usual pattern: log prices have a unit root, returns are stationary (left-tailed ADF, lags chosen by BIC).
+
+```{r adf}
+adf_row <- function(x, name, what, type) {
+  t <- ur.df(x, type = type, lags = 12, selectlags = "BIC")
+  tau <- t@teststat[1, paste0("tau", ifelse(type == "trend", "3", "2"))]
+  tibble(series = name, variable = what, tau = tau, cv_5pct = t@cval[1, "5pct"],
+         unit_root_rejected = tau < t@cval[1, "5pct"])
+}
+adf <- map(c(LAYERS, "SPY"), \(s) {
+  y <- if (s == "SPY") log(idx$SPY) else log(idx[[s]] / idx$SPY)
+  bind_rows(adf_row(y, s, "log level", "trend"), adf_row(diff(y), s, "log return", "drift"))
+}) |> list_rbind()
+show(adf, "ADF tests: main series in levels and first differences")
+```
+
+**Residual diagnostics** of the lag-0 Dickey–Fuller regression: no serial correlation in the AI layers (Ljung–Box), but strong ARCH effects. This supports lag 0 and wild-bootstrap critical values, which adapt to changing volatility.
+
+```{r diag}
+read_csv("output/tables/adf_residual_diagnostics.csv", show_col_types = FALSE) |>
+  show("Residual diagnostics (p-values)", digits = 3)
+```
+
+# Main analysis: GSADF and date-stamping
+
+For each window from $r_1$ to $r_2$ we estimate $\Delta y_t = \alpha + \beta y_{t-1} + \varepsilon_t$ and test $H_0: \beta = 0$ against $H_1: \beta > 0$. GSADF is the largest ADF statistic over all windows of at least $\lfloor T(0.01 + 1.8/\sqrt{T}) \rfloor$ = `r psy_minw(142)` months. An episode is dated when BSADF exceeds its 95% critical value for at least round(log T) = `r psy_mindur(142)` months, and only if GSADF is significant at 5%.
+
+This chunk re-runs the main test live with the wild bootstrap (`r NBOOT` draws, fixed seed).
+
+```{r gsadf-main}
+set.seed(SEED)
+live <- map(c(LAYERS, "SPY"), \(s) {
+  adj <- if (s == "SPY") "raw" else PRIMARY_ADJUST
+  y <- transform_series(idx[[s]], idx$SPY, "log", adj)
+  run_gsadf(y, idx$date, s, "wb")
+})
+main_live <- map(live, "summary") |> list_rbind()
+main_live |> transmute(series, GSADF = gsadf, `90% CV` = cv90, `95% CV` = cv95, `99% CV` = cv99,
+                       sig = stars, episodes = n_episodes, months = months_explosive) |>
+  show("GSADF, main setting (S&P 500 itself: raw log prices)")
+```
+
+```{r gsadf-check}
+saved_main <- read_csv("output/tables/gsadf_main.csv", show_col_types = FALSE) |>
+  filter(cv_type == "wb", role %in% c("primary", "benchmark"))
+chk <- main_live |> select(series, gsadf, cv95) |>
+  left_join(saved_main |> select(series, gsadf_saved = gsadf, cv95_saved = cv95), by = "series")
+cat("Live results equal output/tables/gsadf_main.csv:",
+    isTRUE(all.equal(chk$gsadf, chk$gsadf_saved, tolerance = 1e-6)) &&
+    isTRUE(all.equal(chk$cv95, chk$cv95_saved, tolerance = 1e-6)))
+```
+
+**Date-stamped episodes** (only layers whose GSADF is significant):
+
+```{r episodes}
+map(live, "episodes") |> list_rbind() |>
+  mutate(start = format(start, "%b %Y"), end = format(end, "%b %Y"), peak_date = format(peak_date, "%b %Y")) |>
+  select(series, start, end, duration_months = duration, peak = peak_date) |> show("Explosive episodes")
+```
+
+```{r bsadf-plot, fig.height=7}
+bs <- map(live[1:6], "bsadf") |> list_rbind()
+ep <- map(live[1:6], "episodes") |> list_rbind()
+ggplot(bs, aes(date)) +
+  geom_rect(data = ep, aes(xmin = start, xmax = end, ymin = -Inf, ymax = Inf),
+            inherit.aes = FALSE, fill = "#c1121f", alpha = 0.15) +
+  geom_line(aes(y = bsadf), linewidth = 0.5) +
+  geom_line(aes(y = cv95), colour = "#c1121f", linetype = 2) +
+  facet_wrap(~ factor(series, LAYERS, LAYER_LABELS[LAYERS]), ncol = 2) +
+  labs(title = "BSADF sequence (black) and 95% wild-bootstrap critical value (dashed)",
+       subtitle = "Shaded: dated explosive episodes", x = NULL, y = "BSADF") + theme_minimal(base_size = 11)
+```
+
+**Reading.** Two layers are explosive relative to the S&P 500 at 5%: memory, storage & equipment and power & data centres. Neither passes 1%. Chips, cloud, software, the control and the S&P 500 itself are not explosive.
+
+# Robustness
+
+The robustness checks below are produced by the scripts named in each section and loaded from `output/tables/`.
+
+## Raw prices and sector ETFs (`R/04_gsadf_main.R`)
+
+```{r raw-etf}
+read_csv("output/tables/gsadf_main.csv", show_col_types = FALSE) |>
+  filter(cv_type == "wb", adjust == "raw", series != "SPY") |>
+  select(series, gsadf, cv95, stars, n_episodes) |> show("Raw log prices (no market adjustment)")
+read_csv("output/tables/gsadf_etf_check.csv", show_col_types = FALSE) |>
+  select(etf = series, compares_to, gsadf, cv95, stars) |> show("Sector ETFs relative to the S&P 500")
+read_csv("output/tables/episodes_main.csv", show_col_types = FALSE) |>
+  filter(cv_type == "wb", adjust == "raw") |> select(series, start, end, duration) |>
+  show("Episodes on raw prices: memory also shows pre-ChatGPT memory-chip cycles")
+```
+
+## Sensitivity grid: 16 settings per layer (`R/05_sensitivity_grid.R`)
+
+Definition (log or level) × critical values (wild bootstrap or Monte Carlo) × window (full or post-ChatGPT) × market adjustment (raw or relative).
+
+```{r grid}
+read_csv("output/tables/gsadf_grid_verdict.csv", show_col_types = FALSE) |>
+  mutate(share = scales::percent(share)) |> show("Settings rejecting at 5%")
+read_csv("output/tables/gsadf_grid.csv", show_col_types = FALSE) |>
+  mutate(cell = paste0(sprintf("%.2f", gsadf), coalesce(stars, ""))) |>
+  select(definition, cv_type, window, adjust, layer, cell) |>
+  tidyr::pivot_wider(names_from = layer, values_from = cell) |> show("GSADF in every setting (* 10%, ** 5%, *** 1%)")
+```
+
+```{r grid-fig, echo=FALSE, fig.cap="Sensitivity grid: GSADF relative to its 95% critical value."}
+fig("paper_figA_grid.png")
+```
+
+## One lag instead of none (`R/05_sensitivity_grid.R`)
+
+```{r lag1}
+read_csv("output/tables/gsadf_lag1.csv", show_col_types = FALSE) |>
+  select(series, adjust, lag, gsadf, cv95, stars) |> show("Lag 0 vs lag 1")
+```
+
+## Individual stocks (`R/06_single_stocks.R`)
+
+Each constituent tested on its own (log prices relative to the S&P 500, wild bootstrap, own PSY window). With about 49 tests at 5%, roughly 2.45 false rejections are expected by chance.
+
+```{r stocks}
+read_csv("output/tables/stocks_layer_summary.csv", show_col_types = FALSE) |>
+  show("Explosive stocks per layer")
+read_csv("output/tables/gsadf_stocks.csv", show_col_types = FALSE) |>
+  filter(reject_95) |> select(layer, ticker, window, gsadf, cv95, stars) |> show("All explosive stocks")
+```
+
+## Leave-one-out (`R/06_single_stocks.R`)
+
+Each layer index rebuilt without one stock at a time.
+
+```{r loo}
+read_csv("output/tables/layer_verdict.csv", show_col_types = FALSE) |>
+  select(layer, index_gsadf, index_cv95, min_gsadf_loo, flipped_by, n_explosive, verdict) |>
+  show("Concentration verdict per layer")
+read_csv("output/tables/gsadf_leave_one_out.csv", show_col_types = FALSE) |>
+  filter(cv_type == "wb", layer %in% c("memory_equipment", "power_datacentre")) |>
+  select(layer, dropped, gsadf, cv95, stars) |> show("Leave-one-out for the two explosive layers")
+```
+
+```{r loo-fig, echo=FALSE, fig.cap="Leave-one-out: each dot is a layer index without one stock."}
+fig("05_leave_one_out.png")
+```
+
+## Nvidia and the Magnificent Seven (`R/07_replication_weekly.R`)
+
+Which setting is needed to flag the large AI-related stocks?
+
+```{r bridge}
+read_csv("output/tables/replication_bridge.csv", show_col_types = FALSE) |>
+  mutate(cell = paste0(sprintf("%.2f", gsadf), coalesce(stars, ""))) |>
+  select(ticker, freq, definition, cv_type, cell) |>
+  tidyr::pivot_wider(names_from = c(freq, definition, cv_type), values_from = cell) |>
+  show("GSADF by setting (* 10%, ** 5%, *** 1%)")
+```
+
+On log prices Nvidia is not explosive; on price levels with Monte Carlo critical values every large AI-related stock is, Microsoft included. That setting picks up steady compounding, not acceleration.
+
+## Weekly data (`R/07_replication_weekly.R`)
+
+```{r weekly}
+read_csv("output/tables/gsadf_weekly_layers.csv", show_col_types = FALSE) |>
+  select(series, adjust, T, minw, cv_type, gsadf, cv95, stars, n_episodes) |> show("Weekly layer indices")
+```
+
+## Size and power by simulation (`R/08_simulation.R`)
+
+200 simulated series per cell: three random walks without a bubble (size, nominal 5%) and a Phillips–Shi–Yu single bubble (power).
+
+```{r sim}
+read_csv("output/tables/simulation_size_power.csv", show_col_types = FALSE) |>
+  mutate(across(c(reject_rate_mc, reject_rate_wb, bubble_dated_correctly), \(x) scales::percent(x, 0.1))) |>
+  select(process = dgp, T = n, monte_carlo = reject_rate_mc, wild_bootstrap = reject_rate_wb,
+         bubble_dated_correctly, interpretation) |> show("Rejection rates at 5%")
+```
+
+Monte Carlo critical values flag a bubble-free random walk in up to 28.5% of samples when volatility shifts; the wild bootstrap stays at or below 7%. The cost is power: at $T = 47$ (post-ChatGPT) the wild bootstrap detects a simulated bubble only 44% of the time.
+
+# Timing (RQ3)
+
+```{r timing, echo=FALSE, fig.cap="Dated explosive episodes in the main setting."}
+fig("06_episode_timeline.png")
+```
+
+Power & data centres goes first (August 2023 – January 2025), memory, storage & equipment follows (January – June 2026). Chips, cloud and software show no explosive episode.
+
+# Summary
+
+| Hypothesis | Verdict | Evidence |
+|---|---|---|
+| H1 Where | Layers differ, but no anticipated outcome fits | Explosive: memory/storage and power. Not Nvidia, not chips, not chain-wide |
+| H2 Control | Confirmed | Staples not explosive in the main setting (1 of 16 settings) |
+| H3 Robustness | Confirmed | Monte Carlo values and price levels drive most other flags |
+| H4 Concentration | Partly | Power rests on Vistra and Vertiv; memory survives removing any stock |
+
+**Conclusion.** The exuberance sits in the physical bottlenecks of the AI build-out (memory, storage and power), not in compute or applications. Explosive prices are consistent with exuberance but do not by themselves prove a speculative bubble.
+
+# Session information
+
+```{r session}
+sessionInfo()
+```

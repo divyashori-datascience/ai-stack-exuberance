@@ -13,9 +13,9 @@ Monthly US stock data, January 2015 – October 2026, analysed in R with `exuber
 
 | Required by the assessment | File |
 |---|---|
-| 1. Paper (5 pages of content) | [`report/Where_in_the_AI_stack_is_the_exuberance.Rmd`](report/Where_in_the_AI_stack_is_the_exuberance.Rmd) → [`.pdf`](report/Where_in_the_AI_stack_is_the_exuberance.pdf) |
-| 2. Presentation | [`presentation/Where_in_the_AI_stack_is_the_exuberance.pptx`](presentation/Where_in_the_AI_stack_is_the_exuberance.pptx) |
-| 3. R script & data | [`R/`](R/) and [`run_all.R`](run_all.R); CSV data in [`data/`](data/) |
+| 1. Paper (5 pages of content) | [`final_reports/…_paper.pdf`](final_reports/Where_in_the_AI_stack_is_the_exuberance_paper.pdf) (source: [`…_paper.Rmd`](final_reports/Where_in_the_AI_stack_is_the_exuberance_paper.Rmd)) |
+| 2. Presentation | [`final_reports/…_presentation.pptx`](final_reports/Where_in_the_AI_stack_is_the_exuberance_presentation.pptx) |
+| 3. R script & data | Detailed analysis report [`final_reports/…_analysis.Rmd`](final_reports/Where_in_the_AI_stack_is_the_exuberance_analysis.Rmd) (→ [`.html`](final_reports/Where_in_the_AI_stack_is_the_exuberance_analysis.html)); scripts in [`R/`](R/) and [`run_all.R`](run_all.R); CSV data in [`data/`](data/) |
 | 4. Team agreement | [`docs/Team_Agreement_Mogos_Shori.docx`](docs/Team_Agreement_Mogos_Shori.docx) |
 
 ---
@@ -68,7 +68,7 @@ Main setting: each layer relative to the S&P 500, log prices, wild-bootstrap cri
 | 5 | **The definition drives the verdict.** On price levels with Monte Carlo critical values, all 12 large AI-related stocks look explosive, Microsoft included. |
 | 6 | **Simulation check:** Monte Carlo critical values wrongly flag up to 28.5% of bubble-free series when volatility shifts; the wild bootstrap at most 7%. |
 
-Full results: [the final report](report/Where_in_the_AI_stack_is_the_exuberance.pdf) and the extended write-up [`report/findings.md`](report/findings.md).
+Full results: the [scientific paper](final_reports/Where_in_the_AI_stack_is_the_exuberance_paper.pdf) and the [detailed analysis report](final_reports/Where_in_the_AI_stack_is_the_exuberance_analysis.html).
 
 ---
 
@@ -80,13 +80,12 @@ ai-stack-exuberance/
 ├── README.md                        Project overview (this file)
 ├── run_all.R                        Runs the full pipeline end to end
 │
-├── report/
-│   ├── Where_in_the_AI_stack_is_the_exuberance.Rmd   Final report (R Markdown)
-│   ├── Where_in_the_AI_stack_is_the_exuberance.pdf   Final report (knitted)
-│   └── findings.md                  Extended results write-up
-│
-├── presentation/
-│   └── Where_in_the_AI_stack_is_the_exuberance.pptx   Final slides
+├── final_reports/
+│   ├── Where_in_the_AI_stack_is_the_exuberance_paper.Rmd      Scientific paper (source)
+│   ├── Where_in_the_AI_stack_is_the_exuberance_paper.pdf      Scientific paper (5 pages)
+│   ├── Where_in_the_AI_stack_is_the_exuberance_analysis.Rmd   Detailed analysis report (code + output)
+│   ├── Where_in_the_AI_stack_is_the_exuberance_analysis.html  Detailed analysis report (knitted)
+│   └── Where_in_the_AI_stack_is_the_exuberance_presentation.pptx   Slides
 │
 ├── docs/
 │   └── Team_Agreement_Mogos_Shori.docx   Team agreement
@@ -121,7 +120,8 @@ ai-stack-exuberance/
 │   └── figures/                     Figures (PNG)
 │
 └── archive/
-    └── paper_draft_quarto.qmd       Earlier Quarto draft of the paper
+    ├── paper_draft_quarto.qmd       Earlier Quarto draft of the paper
+    └── findings.md                  Earlier results write-up
 ```
 
 ---
@@ -189,10 +189,11 @@ Rscript run_all.R
 
 Runtime is about 30 minutes. Seeds are fixed, so results are reproducible.
 
-**Knit the report** (needs a LaTeX installation, e.g. `tinytex::install_tinytex()`):
+**Knit the reports** (the paper needs a LaTeX installation, e.g. `tinytex::install_tinytex()`):
 
 ```r
-rmarkdown::render("report/Where_in_the_AI_stack_is_the_exuberance.Rmd")
+rmarkdown::render("final_reports/Where_in_the_AI_stack_is_the_exuberance_analysis.Rmd")  # ~1 min, re-runs the main test live
+rmarkdown::render("final_reports/Where_in_the_AI_stack_is_the_exuberance_paper.Rmd")
 ```
 
 ---

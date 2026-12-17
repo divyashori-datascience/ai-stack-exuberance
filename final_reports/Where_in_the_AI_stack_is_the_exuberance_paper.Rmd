@@ -30,7 +30,7 @@ header-includes:
 
 ```{r setup, include=FALSE}
 # Final report. Knit with (from the repository root):
-#   rmarkdown::render("report/Where_in_the_AI_stack_is_the_exuberance.Rmd")
+#   rmarkdown::render("final_reports/Where_in_the_AI_stack_is_the_exuberance_paper.Rmd")
 # All tables are built from the result files in output/tables/, which
 # run_all.R regenerates from the cached prices in data/.
 root <- ".."   # repository root, relative to this file
@@ -252,4 +252,4 @@ include_graphics(file.path(root, "output/figures/paper_figA_grid.png"))
 
 ## C. Code and data {-}
 
-All results can be reproduced from the repository \url{https://github.com/divyashori-datascience/ai-stack-exuberance}. Running `Rscript run_all.R --no-download` rebuilds every table and figure from the cached prices in `data/` with fixed random seeds, and `rmarkdown::render("report/Where_in_the_AI_stack_is_the_exuberance.Rmd")` produces this report. The analysed data are provided as CSV files in `data/raw/` (daily adjusted prices) and `data/processed/` (month-end prices and layer indices).
+All results can be reproduced from the repository \url{https://github.com/divyashori-datascience/ai-stack-exuberance}. Running `Rscript run_all.R --no-download` rebuilds every table and figure from the cached prices in `data/` with fixed random seeds, and `rmarkdown::render("final_reports/Where_in_the_AI_stack_is_the_exuberance_paper.Rmd")` produces this report. The analysed data are provided as CSV files in `data/raw/` (daily adjusted prices) and `data/processed/` (month-end prices and layer indices).

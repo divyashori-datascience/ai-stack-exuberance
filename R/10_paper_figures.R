@@ -1,5 +1,5 @@
 # =============================================================================
-# 10_paper_figures.R — compact figures for the final report (report/*.Rmd)
+# 10_paper_figures.R — compact figures for the final report (final_reports/*_paper.Rmd)
 # Same data as 09_figures.R, but sized for an A4 page, smaller fonts and no
 # titles (the captions live in the report).
 # Outputs: output/figures/paper_fig1_relative.png, paper_fig2_bsadf.png,
