@@ -1,0 +1,255 @@
+---
+output:
+  bookdown::pdf_document2:
+    toc: false
+    number_sections: true
+    keep_tex: false
+    fig_caption: true
+    latex_engine: pdflatex
+documentclass: article
+classoption: a4paper
+fontsize: 11pt
+geometry: margin=2.5cm
+linestretch: 1.1
+header-includes:
+  - \usepackage{lmodern}
+  - \usepackage{microtype}
+  - \usepackage{booktabs}
+  - \usepackage{float}
+  - \usepackage{caption}
+  - \captionsetup{font=small, labelfont=bf}
+  - \usepackage{titlesec}
+  - \titlespacing*{\section}{0pt}{1.1em}{0.4em}
+  - \titlespacing*{\subsection}{0pt}{0.8em}{0.3em}
+  - \usepackage{hyperref}
+  - \hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue}
+  - \setlength{\parskip}{0.35em}
+  - \setlength{\parindent}{0pt}
+  - \setlength{\tabcolsep}{4pt}
+---
+
+```{r setup, include=FALSE}
+# Final report. Knit with (from the repository root):
+#   rmarkdown::render("report/Where_in_the_AI_stack_is_the_exuberance.Rmd")
+# All tables are built from the result files in output/tables/, which
+# run_all.R regenerates from the cached prices in data/.
+root <- ".."   # repository root, relative to this file
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE,
+                      fig.pos = "tbp", out.width = "100%")
+suppressPackageStartupMessages({ library(dplyr); library(readr); library(knitr); library(kableExtra) })
+tab <- function(f) read_csv(file.path(root, "output/tables", f), show_col_types = FALSE)
+f2  <- function(x) formatC(x, format = "f", digits = 2)
+star <- function(s) ifelse(is.na(s), "", s)
+lab <- c(chips = "Chips", memory_equipment = "Memory, storage \\& equipment", cloud = "Cloud",
+         power_datacentre = "Power \\& data centres", software = "Software", staples = "Staples (control)",
+         SPY = "S\\&P 500")
+ord <- c("chips", "memory_equipment", "cloud", "power_datacentre", "software", "staples")
+
+main  <- tab("gsadf_main.csv") |> filter(cv_type == "wb")
+rel   <- main |> filter(adjust == "relative")
+raw   <- main |> filter(adjust == "raw")
+eps   <- tab("episodes_main.csv") |> filter(adjust == "relative", cv_type == "wb")
+g     <- function(s, col, d = rel) d[[col]][d$series == s]
+```
+
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\LARGE\bfseries Where in the AI Stack Is the Exuberance?\par}
+\vspace{0.6cm}
+{\large Layer-level explosive-root tests on US equities, 2015--2026\par}
+\vspace{1.5cm}
+{\large Michele Mogos \quad·\quad Divya Shori\par}
+\vspace{0.3cm}
+{HSLU Lucerne School of Business\par}
+\vspace{1.5cm}
+\begin{minipage}{0.85\textwidth}
+\small\textbf{Abstract.} Public debate asks whether artificial intelligence (AI) stocks are in a bubble, and published tests examine the Nasdaq and a few flagship firms. We ask instead \emph{where} in the AI value chain explosive price behaviour occurs. From 49 US-listed stocks we build equal-weighted monthly indices for five layers (chips; memory, storage and equipment; cloud; power and data centres; software), add a consumer-staples control, and measure each layer against the S\&P 500 from January 2015 to October 2026. Generalised sup ADF (GSADF) tests with wild-bootstrap critical values and backward sup ADF (BSADF) date-stamping find explosive behaviour at the 5\% level in two layers: memory, storage and equipment (January--June 2026) and power and data centres (August 2023--January 2025). Neither result holds at 1\%. The memory result is robust across 16 specifications and to the removal of any single stock; the power result depends on the market adjustment and on two stocks. Chips, cloud, software, the control and the S\&P 500 itself are not explosive. The exuberance lies in the physical bottlenecks of the AI build-out rather than in compute or applications.
+\end{minipage}
+\vfill
+{\small Time Series Analysis in Finance (TSF01)\\
+MSc Applied Data Science \& AI, HSLU, autumn term 2026\\
+Lecturers: Thomas Ankenbrand and Denis Bieri\\[0.3cm]
+18 December 2026\par}
+\end{titlepage}
+
+# Introduction
+
+Since the launch of ChatGPT on 30 November 2022, AI-related stocks have risen far faster than the broad market, and the term "AI bubble" has entered public debate. The econometric evidence, however, is narrow. Basele, Phillips and Shi (2025) find explosive behaviour in the Nasdaq and in the "Magnificent Seven", including Nvidia, and Sarkar and Wells (2026) date-stamp periods of exuberance in twelve AI-related firms. Capital spent on AI flows through an entire value chain: chips, memory and storage, cloud capacity, electricity and data centres, and software. A bubble confined to one flagship stock, to chips, or spread across the whole chain would have very different implications for investors and for the real economy.
+
+We therefore address three research questions. **RQ1 (Where):** is explosive price behaviour confined to a single stock (Nvidia), to the chips layer, or spread across the layers of the AI stack? **RQ2 (Robustness):** does the answer survive reasonable changes in definition, critical values, sample window and market adjustment, and is it driven by a few stocks? **RQ3 (Timing):** if several layers are explosive, in which order did their episodes occur? RQ3 is descriptive.
+
+Our contribution is a systematic layer-level comparison rather than a new test. To our knowledge, no published study applies explosive-root tests at the level of AI value-chain layers together with a sensitivity grid and stock-level concentration checks.
+
+# Literature and theoretical background
+
+**Explosive-root tests.** Under a rational bubble, the price contains a component that grows at an explosive rate, so that prices exhibit an explosive root that fundamentals alone would not produce (Diba and Grossman, 1988). Phillips, Wu and Yu (2011) operationalise this idea with recursive right-tailed augmented Dickey--Fuller (ADF) tests and date the escalation of the 1990s Nasdaq, the closest historical parallel to the AI boom. Phillips, Shi and Yu (2015, PSY) generalise the recursion to a flexible set of sub-samples: the GSADF statistic takes the supremum of ADF statistics over all admissible windows and can detect multiple episodes in one sample, while the BSADF sequence dates the start and end of each episode. The tests are implemented in the R package *exuber* (Vasilopoulos, Pavlidis and Martínez-García, 2022).
+
+**Non-stationary volatility.** Standard critical values assume constant volatility. Harvey, Leybourne, Sollis and Taylor (2016) show that time-varying volatility distorts the size of these tests and propose wild-bootstrap critical values that adapt to the volatility path of each series.
+
+**Explosive is not the same as a bubble.** Chen et al. (2026) show that rapid technology adoption and shifting fundamentals can generate explosive price paths without a speculative bubble. We therefore use *explosive* for the statistical result and *exuberance* for its economic interpretation.
+
+**Applications to AI.** Basele et al. (2025) use monthly data, deflate each stock by the Nasdaq (alternatively by Fama--French factors) and test, among other periods, December 2022--January 2025 (26 observations). Sarkar and Wells (2026) use daily data and a volatility-robust date-stamping procedure for twelve firms. Wang and Chen (2026) propose a layered view of the AI economy but do not test prices at the layer level. We take this layered view to the data.
+
+# Data, methodology and hypotheses
+
+**Data and index construction.** We use adjusted month-end closing prices from Yahoo Finance (R package *quantmod*) for January 2015 to October 2026 ($T = 142$). Monthly frequency keeps the wild bootstrap computationally feasible and matches Basele et al. (2025); the 2015 start provides about eight years of data before ChatGPT. Each of the five AI layers contains 8--9 US-listed stocks selected by business line: *core* firms whose main business is the layer's AI-relevant product, and *laggards* with weak AI exposure, included to limit hindsight bias (Appendix A). Eight consumer-staples firms form a control layer that should not be flagged. Each layer index is the equal-weighted average of monthly simple returns, rebalanced monthly and rebased to 100 in January 2015. A stock enters from its first full month of trading, and every layer has at least four priced constituents from the start. No stock contributes more than 23% of any AI layer's cumulative return.
+
+**Main series.** We test whether a layer ran away *from the market*, not whether the market rose. The main series is $y_t = \log(I_t / S_t)$, where $I_t$ is the layer index and $S_t$ the S&P 500 (SPY, dividend-adjusted), both rebased to 100. This specification was fixed in our feasibility study before any results were computed; raw log prices serve as the first robustness check. Figure \@ref(fig:rel) shows the six main series.
+
+```{r rel, fig.cap="Equal-weighted AI-layer indices relative to the S\\&P 500 (January 2015 = 100, log scale).", out.width="92%"}
+include_graphics(file.path(root, "output/figures/paper_fig1_relative.png"))
+```
+
+**Test procedure.** For a window from $r_1$ to $r_2$ we estimate
+$$\Delta y_t = \alpha + \beta\, y_{t-1} + \varepsilon_t$$
+and test $H_0\!: \beta = 0$ (unit root) against the right-tailed alternative $H_1\!: \beta > 0$ (explosive root). GSADF is the largest ADF statistic over all windows of at least $r_0 = \lfloor T(0.01 + 1.8/\sqrt{T}) \rfloor = 22$ months (PSY rule). An episode is dated when BSADF exceeds its 95% critical value for at least $\mathrm{round}(\log T) = 5$ consecutive months, and only for series whose GSADF is significant at 5% (test first, then date). Critical values come from a wild bootstrap with 999 replications; Monte Carlo values are reported for comparison. We include no lagged differences: residual diagnostics show no serial correlation in the AI layers (Ljung--Box $p > 0.28$) but strong ARCH effects in chips, memory, power and the S&P 500 ($p < 0.001$), supporting both lag 0 and the wild bootstrap. Because six series are tested, we also report the 1% level, close to a Bonferroni-adjusted 5%.
+
+**Hypotheses.** Based on the literature and our feasibility study, we expect:
+
+- **H1 (Where):** explosive behaviour differs across layers. We consider three competing outcomes: a one-stock story (Nvidia), a chips story, or a chain-wide move.
+- **H2 (Control):** the consumer-staples control is not explosive.
+- **H3 (Robustness):** verdicts depend on the definition (log or level prices) and on the critical values (wild bootstrap or Monte Carlo).
+- **H4 (Concentration):** where a layer is explosive, the verdict depends on one or two stocks.
+
+**Robustness checks.** We run a grid of 16 specifications per layer (log or level prices $\times$ wild-bootstrap or Monte Carlo critical values $\times$ full or post-ChatGPT window $\times$ raw or market-adjusted), re-estimate with one lag, test sector ETFs as a check independent of our stock selection, apply GSADF to each of the 49 stocks, rebuild each index leaving out one stock at a time, and assess size and power by simulation.
+
+# Results and discussion
+
+**Main result.** Table \@ref(tab:main) and Figure \@ref(fig:bsadf) report the main setting. Relative to the S&P 500, two of the five AI layers are explosive at 5%: memory, storage and equipment (GSADF `r f2(g("memory_equipment","gsadf"))` against a critical value of `r f2(g("memory_equipment","cv95"))`) and power and data centres (`r f2(g("power_datacentre","gsadf"))` against `r f2(g("power_datacentre","cv95"))`). Neither passes the 1% level. Chips, cloud, software, the staples control and the S&P 500 itself are not explosive, and the sector ETFs SMH, IGV, SKYY and XLP, each measured against the S&P 500, confirm this pattern. On raw prices, memory is also explosive, but it additionally shows episodes in 2017--18 and 2021 that reflect ordinary memory-chip cycles before ChatGPT; relative to the market, only the 2026 episode remains. Power is explosive only relative to the market. Outperformance alone does not imply explosiveness: GSADF asks whether growth accelerates beyond what the volatility of the series can explain. Chips gained the most over the full period (Figure \@ref(fig:rel)), but these gains were spread over a decade and accompanied by high volatility.
+
+```{r main}
+ep <- function(s) { e <- eps[eps$series == s, ]
+  if (nrow(e) == 0) "--" else paste(format(e$start, "%b %Y"), "--", format(e$end, "%b %Y")) }
+t1 <- tibble(series = ord) |>
+  mutate(Layer = lab[series],
+         GSADF = paste0(f2(sapply(series, g, col = "gsadf")), sapply(series, \(s) star(g(s, "stars")))),
+         CV95 = f2(sapply(series, g, col = "cv95")),
+         CV99 = f2(sapply(series, g, col = "cv99")),
+         `Episode (main)` = sapply(series, ep),
+         RAW = paste0(f2(sapply(series, g, col = "gsadf", d = raw)),
+                                       sapply(series, \(s) star(g(s, "stars", raw))), " (",
+                                       f2(sapply(series, g, col = "cv95", d = raw)), ")")) |>
+  bind_rows(tibble(series = "SPY", Layer = lab["SPY"], GSADF = "--", CV95 = "--", CV99 = "--",
+                   `Episode (main)` = "--",
+                   RAW = paste0(f2(g("SPY", "gsadf", raw)), " (", f2(g("SPY", "cv95", raw)), ")"))) |>
+  select(-series)
+kbl(t1, format = "latex", booktabs = TRUE, linesep = "", escape = FALSE, align = "lrrrll",
+    col.names = c("Layer", "GSADF", "95\\% CV", "99\\% CV", "Episode (main)", "Raw GSADF (95\\% CV)"),
+    caption = "GSADF results in the main setting: log(layer / S\\&P 500), January 2015--October 2026 ($T = 142$), lag 0, wild-bootstrap critical values (CV). Episodes are dated only where GSADF is significant at 5\\%. Last column: raw log prices. ** 5\\%.") |>
+  kable_styling(latex_options = c("hold_position", "scale_down"), font_size = 9) |>
+  row_spec(c(2, 4), bold = TRUE)
+```
+
+```{r bsadf, fig.cap="BSADF sequences (black) and wild-bootstrap 95\\% critical values (dashed red) in the main setting. Shaded areas: date-stamped explosive episodes.", out.width="88%"}
+include_graphics(file.path(root, "output/figures/paper_fig2_bsadf.png"))
+```
+
+**Robustness and concentration.** Table \@ref(tab:robust) separates the two explosive layers clearly. Memory is explosive in all 16 specifications (Appendix B), including the post-ChatGPT window, and survives the removal of any single stock. Only the two storage manufacturers, Western Digital and Seagate, are explosive on their own; without both, the remaining six memory-chip and equipment stocks are still explosive at 10% (3.41 against 3.44). Memory is therefore a layer-wide move led by storage. Power is explosive in 9 of 16 specifications, never in log prices within the post-ChatGPT window, and loses significance when Vistra or Vertiv is removed; it is effectively a two-stock result. With one lag, power remains significant at 5%, whereas memory falls just below that threshold (3.36 against 3.39). Across all 49 stocks only three are explosive, close to the 2.45 expected by chance, but all three belong to the two explosive layers. Monte Carlo critical values and price levels flag far more series (Appendix B): on price levels with Monte Carlo values, all twelve large AI-related stocks we tested, Microsoft included, appear explosive. Our simulation explains this: under a volatility break, Monte Carlo critical values reject the null for a bubble-free random walk in up to 28.5% of samples, the wild bootstrap in at most 7%.
+
+```{r robust}
+gv  <- tab("gsadf_grid_verdict.csv")
+l1  <- tab("gsadf_lag1.csv") |> filter(adjust == "relative", lag == 1)
+pst <- tab("gsadf_grid.csv") |> filter(definition == "log", cv_type == "wb", window == "post", adjust == "relative")
+lv  <- tab("layer_verdict.csv")
+verdict <- c(chips = "None", memory_equipment = "Layer-wide, storage-led", cloud = "None",
+             power_datacentre = "Concentrated", software = "None", staples = "None")
+t2 <- tibble(series = ord) |> rowwise() |>
+  mutate(Layer = lab[series],
+         Grid = as.character(gv$rejections_95[gv$layer == series]),
+         `Lag 1` = paste0(f2(l1$gsadf[l1$series == series]), star(l1$stars[l1$series == series])),
+         `Post-ChatGPT` = paste0(f2(pst$gsadf[pst$layer == series]), star(pst$stars[pst$layer == series])),
+         `Lowest leave-one-out` = { r <- lv[lv$layer == series, ]
+           if (!r$index_explosive) "--" else paste0(f2(r$min_gsadf_loo),
+             ifelse(is.na(r$flipped_by), "**", paste0(" (without ", gsub(" ", " or ", r$flipped_by), ")"))) },
+         `Explosive stocks` = { r <- lv[lv$layer == series, ]
+           paste0(r$n_explosive, " of ", r$n_tested,
+                  ifelse(is.na(r$explosive_names), "", paste0(" (", gsub(" ", ", ", r$explosive_names), ")"))) },
+         Verdict = verdict[series]) |>
+  ungroup() |> select(-series)
+kbl(t2, format = "latex", booktabs = TRUE, linesep = "", escape = FALSE, align = "lcrrlll",
+    col.names = c("Layer", "Grid", "Lag 1", "Post-ChatGPT", "Lowest leave-one-out", "Explosive stocks", "Verdict"),
+    caption = "Robustness and concentration. Grid: number of the 16 specifications rejecting at 5\\%. Lag 1, post-ChatGPT window (December 2022--October 2026, $T = 47$) and leave-one-out: GSADF in the main setting. Explosive stocks: constituents explosive at 5\\% on their own (about 0.4 expected by chance per layer). * 10\\%, ** 5\\%.") |>
+  kable_styling(latex_options = "hold_position", font_size = 9) |>
+  column_spec(1, width = "3.3cm") |> column_spec(5, width = "2.6cm") |>
+  column_spec(6, width = "2.3cm") |> column_spec(7, width = "2.4cm") |>
+  row_spec(c(2, 4), bold = TRUE)
+```
+
+**Timing.** Power and data centres is the first explosive layer (August 2023--January 2025); relative to the S&P 500 its index roughly doubled over the episode. Memory, storage and equipment follows (January--June 2026): relative to the market, its index rose from 350 to 951 within six months before falling back to 586 by October 2026. Chips, cloud and software show no explosive episode.
+
+**Discussion.** Layers differ (H1), but none of the three anticipated outcomes fits: explosive behaviour sits neither in Nvidia, which is not explosive in log prices, nor in chips, nor across the whole chain, but in two infrastructure layers. The control is not explosive in the main setting (H2). Definition and critical values drive most other flags (H3). H4 holds for power but not for memory. Our Nvidia result differs from Basele et al. (2025) because the designs differ: they test 2022--2025 against the Nasdaq, whereas we test 2015--2026 against the S&P 500, and Nvidia is explosive in our data only on price levels. One interpretation of the pattern, which goes beyond what the tests establish, is a sequence of physical bottlenecks: first electricity and data-centre capacity, then memory and storage. Such bottlenecks can also raise expected earnings, so the episodes are consistent with exuberance but do not prove a speculative bubble (Chen et al., 2026).
+
+Four limitations remain. First, the stock lists were compiled in 2026; however, the memory list was fixed before any results, and the power layer, which contains no laggard, yields the weaker result. Second, with six layer tests one false rejection at 5% is plausible, and neither result passes 1%. Third, the post-ChatGPT window is short: the wild bootstrap detects a simulated bubble in only 44% of samples of this length. Fourth, the S&P 500 itself carries large AI weights, so the market adjustment may absorb part of the AI effect.
+
+# Conclusion
+
+Explosive price behaviour in the AI stack is neither a one-stock phenomenon nor chain-wide. Measured against the S&P 500, it appears in two layers that supply the physical inputs of the AI build-out: power and data centres from August 2023 to January 2025, and memory, storage and equipment from January to June 2026. The memory result is robust across specifications and individual stocks and is led by storage; the power result rests on two firms and on the market adjustment. Chips, cloud and software, the layers most closely associated with the AI narrative, show no explosive behaviour relative to the market. Methodologically, the verdict depends strongly on the critical values and on the choice between log and level prices, so headline "bubble" findings should always be read together with their specification. Natural extensions are a factor-model market adjustment, as in Basele et al. (2025), and tests on daily data with volatility-robust date-stamping.
+
+\newpage
+
+# References {-}
+
+\small
+
+Basele, R. B., Phillips, P. C. B., & Shi, S. (2025). Speculative bubbles in the recent AI boom: Nasdaq and the Magnificent Seven. *Journal of Time Series Analysis*, 46(5), 814--828. doi:10.1111/jtsa.12835.
+
+Chen, H., Chen, L., Huang, D., Li, Y., & Zhang, Z. (2026). Technology fundamentals and false bubble detection: Evidence from dot-com and AI episodes. arXiv:2604.25826.
+
+Diba, B. T., & Grossman, H. I. (1988). Explosive rational bubbles in stock prices? *American Economic Review*, 78(3), 520--530.
+
+Harvey, D. I., Leybourne, S. J., Sollis, R., & Taylor, A. M. R. (2016). Tests for explosive financial bubbles in the presence of non-stationary volatility. *Journal of Empirical Finance*, 38, 548--574.
+
+Phillips, P. C. B., Shi, S., & Yu, J. (2015). Testing for multiple bubbles: Historical episodes of exuberance and collapse in the S&P 500. *International Economic Review*, 56(4), 1043--1078.
+
+Phillips, P. C. B., Wu, Y., & Yu, J. (2011). Explosive behavior in the 1990s Nasdaq: When did exuberance escalate asset values? *International Economic Review*, 52(1), 201--226.
+
+Sarkar, A., & Wells, M. T. (2026). Is there an AI bubble? Robust date-stamping for periods of exuberance. *Frontiers of Mathematical Finance*. doi:10.3934/fmf.2026005 (preprint arXiv:2604.12062).
+
+Vasilopoulos, K., Pavlidis, E., & Martínez-García, E. (2022). exuber: Recursive right-tailed unit root testing with R. *Journal of Statistical Software*, 103(10).
+
+Wang, Q., & Chen, Z. (2026). Boom, bubble, or buildout? A multi-method evaluation of whether artificial intelligence is in an ongoing financial bubble. arXiv:2606.01575.
+
+\normalsize
+\newpage
+
+# Appendix {-}
+
+## A. Index constituents {-}
+
+```{r cons}
+cons <- read_csv(file.path(root, "data/constituents.csv"), show_col_types = FALSE)
+t3 <- cons |> mutate(core = role %in% c("core", "control")) |>
+  group_by(layer) |>
+  summarise(Core = paste(ticker[core], collapse = ", "),
+            Laggards = ifelse(any(!core), paste(ticker[!core], collapse = ", "), "--"), .groups = "drop") |>
+  mutate(Layer = lab[layer]) |> arrange(match(layer, ord)) |> select(Layer, Core, Laggards)
+kbl(t3, format = "latex", booktabs = TRUE, linesep = "", escape = FALSE,
+    caption = "Index constituents by layer. Selection rationale and the first month in each index: \\texttt{data/constituents.csv} and \\texttt{output/tables/constituents\\_appendix.csv}.") |>
+  kable_styling(latex_options = "hold_position", font_size = 9) |>
+  column_spec(1, width = "4.2cm") |> column_spec(2, width = "7.6cm") |> column_spec(3, width = "2.6cm")
+```
+
+## B. Simulation and sensitivity grid {-}
+
+```{r sim}
+sim <- tab("simulation_size_power.csv")
+pct <- function(d, n, col) paste0(formatC(100 * sim[[col]][sim$dgp == d & sim$n == n], format = "f", digits = 1), "\\%")
+rows <- c(rw_homosk = "Random walk, constant volatility (size)", rw_garch = "Random walk, GARCH(1,1) errors (size)",
+          rw_volbreak = "Random walk, volatility $\\times$3 in second half (size)", bubble_psy = "PSY single bubble (power)")
+t4 <- tibble(dgp = names(rows), `Simulated process` = rows) |> rowwise() |>
+  mutate(`Monte Carlo CV, T = 142 / 47` = paste(pct(dgp, 142, "reject_rate_mc"), "/", pct(dgp, 47, "reject_rate_mc")),
+         `Wild bootstrap, T = 142 / 47` = paste(pct(dgp, 142, "reject_rate_wb"), "/", pct(dgp, 47, "reject_rate_wb"))) |>
+  ungroup() |> select(-dgp)
+kbl(t4, format = "latex", booktabs = TRUE, linesep = "", escape = FALSE, align = "lcc",
+    caption = "Rejection rates at the 5\\% level in 200 simulated series per cell. Size: lower is better (nominal 5\\%). Power: higher is better.") |>
+  kable_styling(latex_options = "hold_position", font_size = 9)
+```
+
+```{r grid, fig.cap="GSADF statistic for each layer under the 16 specifications (definition, critical values, window, market adjustment). Colour: GSADF relative to its 95\\% critical value. * 10\\%, ** 5\\%, *** 1\\%.", out.width="80%"}
+include_graphics(file.path(root, "output/figures/paper_figA_grid.png"))
+```
+
+## C. Code and data {-}
+
+All results can be reproduced from the repository \url{https://github.com/divyashori-datascience/ai-stack-exuberance}. Running `Rscript run_all.R --no-download` rebuilds every table and figure from the cached prices in `data/` with fixed random seeds, and `rmarkdown::render("report/Where_in_the_AI_stack_is_the_exuberance.Rmd")` produces this report. The analysed data are provided as CSV files in `data/raw/` (daily adjusted prices) and `data/processed/` (month-end prices and layer indices).

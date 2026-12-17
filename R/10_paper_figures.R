@@ -1,7 +1,7 @@
 # =============================================================================
-# 10_paper_figures.R — compact figures for the paper (paper.qmd)
+# 10_paper_figures.R — compact figures for the final report (report/*.Rmd)
 # Same data as 09_figures.R, but sized for an A4 page, smaller fonts and no
-# titles (the captions live in paper.qmd).
+# titles (the captions live in the report).
 # Outputs: output/figures/paper_fig1_relative.png, paper_fig2_bsadf.png,
 #          paper_figA_grid.png
 # =============================================================================

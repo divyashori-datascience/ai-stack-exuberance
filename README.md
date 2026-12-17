@@ -3,9 +3,19 @@
 GSADF bubble tests across five layers of the AI value chain, with consumer staples as a control.
 Monthly US stock data, January 2015 – October 2026, analysed in R with `exuber`.
 
-**Course:** Time Series Analysis in Finance (TSAF F2026), HSLU MSc Applied Information and Data Science
+**Course:** Time Series Analysis in Finance (TSF01), HSLU MSc Applied Data Science & AI, autumn term 2026
 **Authors:** Divya Shori, Michele Mogos
 **Lecturers:** Thomas Ankenbrand, Denis Bieri
+
+---
+
+## Submission
+
+| Required by the assessment | File |
+|---|---|
+| 1. Paper (5 pages of content) | [`report/Where_in_the_AI_stack_is_the_exuberance.Rmd`](report/Where_in_the_AI_stack_is_the_exuberance.Rmd) → [`.pdf`](report/Where_in_the_AI_stack_is_the_exuberance.pdf) |
+| 2. Presentation | [`presentation/Where_in_the_AI_stack_is_the_exuberance.pptx`](presentation/Where_in_the_AI_stack_is_the_exuberance.pptx) |
+| 3. R script & data | [`R/`](R/) and [`run_all.R`](run_all.R); CSV data in [`data/`](data/) |
 
 ---
 
@@ -46,16 +56,18 @@ Instead of asking whether "AI" as a whole is in a bubble, we test **which layer*
 
 ## 2. Key Findings
 
+Main setting: each layer relative to the S&P 500, log prices, wild-bootstrap critical values, Jan 2015 – Oct 2026.
+
 | # | Finding |
 |---|---|
-| 1 | **Only memory, storage & equipment is robustly explosive.** It rejects the no-bubble null in 16 of 16 settings. Next: power & data centres 9/16, chips 5/16, software 2/16, cloud 1/16. |
-| 2 | **The memory result comes from a sub-segment, not a single stock.** Removing MU, WDC or STX weakens it; removing any equipment maker does not. |
-| 3 | **Chips is not explosive in log prices**, neither as an index nor for any single chip stock, Nvidia included. |
-| 4 | **The definition drives the verdict.** On price levels with Monte Carlo critical values, all 12 big-tech stocks look explosive, Microsoft and Alphabet included. That setting picks up steady growth, not bubbles. |
-| 5 | **Timing:** power & data centres (2023–25) → memory/storage (late 2025 to mid-2026) → chips only briefly (mid-2026). |
-| 6 | **Simulation check:** Monte Carlo critical values wrongly flag up to 29% of bubble-free series when volatility shifts; the wild bootstrap stays at 2–7%. |
+| 1 | **Two layers are explosive at 5%:** memory, storage & equipment (GSADF 4.18 vs 3.39, Jan – Jun 2026) and power & data centres (3.53 vs 2.96, Aug 2023 – Jan 2025). Neither passes 1%. |
+| 2 | **Chips, cloud and software are not explosive**, nor are the staples control and the S&P 500 itself. Nvidia is explosive only on raw price levels. |
+| 3 | **Memory is robust:** 16 of 16 settings, and it survives removing any single stock. It is led by storage (Western Digital, Seagate). |
+| 4 | **Power is fragile:** 9 of 16 settings, only relative to the market, and it loses significance without Vistra or Vertiv. |
+| 5 | **The definition drives the verdict.** On price levels with Monte Carlo critical values, all 12 large AI-related stocks look explosive, Microsoft included. |
+| 6 | **Simulation check:** Monte Carlo critical values wrongly flag up to 28.5% of bubble-free series when volatility shifts; the wild bootstrap at most 7%. |
 
-Full results and interpretation: [`report/findings.md`](report/findings.md)
+Full results: [the final report](report/Where_in_the_AI_stack_is_the_exuberance.pdf) and the extended write-up [`report/findings.md`](report/findings.md).
 
 ---
 
@@ -66,6 +78,14 @@ ai-stack-exuberance/
 │
 ├── README.md                        Project overview (this file)
 ├── run_all.R                        Runs the full pipeline end to end
+│
+├── report/
+│   ├── Where_in_the_AI_stack_is_the_exuberance.Rmd   Final report (R Markdown)
+│   ├── Where_in_the_AI_stack_is_the_exuberance.pdf   Final report (knitted)
+│   └── findings.md                  Extended results write-up
+│
+├── presentation/
+│   └── Where_in_the_AI_stack_is_the_exuberance.pptx   Final slides
 │
 ├── data/
 │   ├── constituents.csv             49 stocks: layer, role, selection rationale
@@ -89,14 +109,15 @@ ai-stack-exuberance/
 │   ├── 06_single_stocks.R           Step 6 · Individual stocks + leave-one-out
 │   ├── 07_replication_weekly.R      Step 7 · Nvidia replication + weekly check
 │   ├── 08_simulation.R              Step 8 · Size and power simulation
-│   └── 09_figures.R                 Step 9 · Figures
+│   ├── 09_figures.R                 Step 9 · Figures
+│   └── 10_paper_figures.R           Step 10 · Figures for the report
 │
 ├── output/
 │   ├── tables/                      All results as CSV
-│   └── figures/                     Report figures (PNG)
+│   └── figures/                     Figures (PNG)
 │
-└── report/
-    └── findings.md                  Results write-up
+└── archive/
+    └── paper_draft_quarto.qmd       Earlier Quarto draft of the paper
 ```
 
 ---
@@ -148,7 +169,8 @@ ai-stack-exuberance/
 
 ```r
 install.packages(c("exuber", "quantmod", "xts", "zoo", "dplyr", "tidyr", "readr",
-                   "purrr", "tibble", "ggplot2", "urca", "scales", "jsonlite", "curl"))
+                   "purrr", "tibble", "ggplot2", "urca", "scales", "jsonlite", "curl",
+                   "rmarkdown", "bookdown", "knitr", "kableExtra"))
 ```
 
 **Run from the repository root:**
@@ -161,7 +183,13 @@ Rscript run_all.R --no-download
 Rscript run_all.R
 ```
 
-Runtime is about 20 minutes. Seeds are fixed, so results are reproducible.
+Runtime is about 30 minutes. Seeds are fixed, so results are reproducible.
+
+**Knit the report** (needs a LaTeX installation, e.g. `tinytex::install_tinytex()`):
+
+```r
+rmarkdown::render("report/Where_in_the_AI_stack_is_the_exuberance.Rmd")
+```
 
 ---
 

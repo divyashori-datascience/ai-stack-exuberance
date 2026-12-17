@@ -5,8 +5,11 @@
 .DS_Store
 Rplots.pdf
 
-# Quarto render leftovers
+# Render leftovers (Quarto / R Markdown)
 .quarto/
 *_files/
 *.typ
-report/*.pdf
+*.tex
+*.log
+*.aux
+*.out

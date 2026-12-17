@@ -1,11 +1,10 @@
 # Where in the AI stack is the exuberance? — Findings
 
-*Mogos Michele · Shori Divya · TSAF F2026 · data: Yahoo Finance adjusted prices, Jan 2015 – Oct 2026, monthly (T = 142)*
+*Mogos Michele · Shori Divya · TSF01, autumn 2026 · data: Yahoo Finance adjusted prices, Jan 2015 – Oct 2026, monthly (T = 142)*
 
 > All numbers are produced by the scripts in `R/` and stored in `output/tables/`. Stars: \* 10%, \*\* 5%, \*\*\* 1%.
 > **Main setting** (fixed in the feasibility study, 20 Nov 2026, before results) = log(layer index / S&P 500) · full sample · ADF lag 0 · wild-bootstrap critical values. Raw log prices are the first robustness check.
 > Words: *explosive* = a statistical result of the test; *exuberance* = our interpretation; *bubble* = only when referring to the literature or the public debate. GSADF detects explosive price paths; it cannot by itself tell a bubble from explosive fundamentals.
-> Decisions and their reasons: [`docs/decisions_log.md`](../docs/decisions_log.md).
 
 ---
 
@@ -189,7 +188,7 @@ The sequence runs from physical infrastructure (power, then memory and storage) 
 
 ## 9. Limitations
 
-- **Survivorship and hindsight.** Yahoo data omit delisted firms, and the stock lists were chosen in 2026. Mitigations: laggards in four of five AI layers; leave-one-out; third-party ETF cross-check. The memory list is unchanged from our planning outline, fixed before any results; changes in other layers are recorded in `docs/decisions_log.md`. The power layer has no laggard, one more reason to treat that result as suggestive.
+- **Survivorship and hindsight.** Yahoo data omit delisted firms, and the stock lists were chosen in 2026. Mitigations: laggards in four of five AI layers; leave-one-out; third-party ETF cross-check. The memory list is unchanged from our planning outline, fixed before any results. The power layer has no laggard, one more reason to treat that result as suggestive.
 - **Multiple testing.** Six layer tests in the main setting, 96 grid cells and about 100 stock tests. We report 5% and 1% for the layers and compare stock hits with the number expected by chance; neither significant layer passes 1%.
 - **Explosive is not a bubble.** GSADF detects explosive price paths. It cannot tell a speculative bubble from explosive expected earnings.
 - **Power of the test.** At T = 47 the wild bootstrap detects a simulated bubble only 44% of the time (section 6), so non-rejections in the post-ChatGPT window are weak evidence.
