@@ -16,6 +16,7 @@ Monthly US stock data, January 2015 – October 2026, analysed in R with `exuber
 | 1. Paper (5 pages of content) | [`report/Where_in_the_AI_stack_is_the_exuberance.Rmd`](report/Where_in_the_AI_stack_is_the_exuberance.Rmd) → [`.pdf`](report/Where_in_the_AI_stack_is_the_exuberance.pdf) |
 | 2. Presentation | [`presentation/Where_in_the_AI_stack_is_the_exuberance.pptx`](presentation/Where_in_the_AI_stack_is_the_exuberance.pptx) |
 | 3. R script & data | [`R/`](R/) and [`run_all.R`](run_all.R); CSV data in [`data/`](data/) |
+| 4. Team agreement | [`docs/Team_Agreement_Mogos_Shori.docx`](docs/Team_Agreement_Mogos_Shori.docx) |
 
 ---
 
@@ -86,6 +87,9 @@ ai-stack-exuberance/
 │
 ├── presentation/
 │   └── Where_in_the_AI_stack_is_the_exuberance.pptx   Final slides
+│
+├── docs/
+│   └── Team_Agreement_Mogos_Shori.docx   Team agreement
 │
 ├── data/
 │   ├── constituents.csv             49 stocks: layer, role, selection rationale
